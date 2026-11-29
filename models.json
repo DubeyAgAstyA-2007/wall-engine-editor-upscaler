@@ -1,0 +1,271 @@
+{
+  "_help": "Edit this file on GitHub to change model names, descriptions and download links. files: a file name (downloaded from the 'urls' entry for its source, checked against 'hashes'), or [name, https link, sha256, size in bytes]. The app reads it at start-up.",
+  "version": 1,
+  "engine": {
+    "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip",
+    "sha256": "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d"
+  },
+  "ffmpeg": {
+    "url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+    "sha256_url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256"
+  },
+  "urls": {
+    "upscayl": "https://raw.githubusercontent.com/upscayl/upscayl/a00d55fee90e0f9435d5eaa86e76700df8199af8/resources/models/{filename}",
+    "custom": "https://raw.githubusercontent.com/upscayl/custom-models/4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef/models/{filename}"
+  },
+  "mirrors": {
+    "upscayl": [
+      "https://raw.githubusercontent.com/upscayl/upscayl/a00d55fee90e0f9435d5eaa86e76700df8199af8/resources/models/{filename}",
+      "https://cdn.jsdelivr.net/gh/upscayl/upscayl@a00d55fee90e0f9435d5eaa86e76700df8199af8/resources/models/{filename}",
+      "https://huggingface.co/uwg/upscayl/resolve/main/{filename}"
+    ],
+    "custom": [
+      "https://raw.githubusercontent.com/upscayl/custom-models/4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef/models/{filename}",
+      "https://cdn.jsdelivr.net/gh/upscayl/custom-models@4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef/models/{filename}"
+    ]
+  },
+  "hashes": {
+    "upscayl-lite-4x.bin": [
+      2435272,
+      "e0a8b6ca061931284832a67cdd4112d94a7c98a0"
+    ],
+    "upscayl-lite-4x.param": [
+      5019,
+      "221234ab0dc2641a11038f3682669ded6ba9e6d6"
+    ],
+    "ultrasharp-4x.bin": [
+      33424520,
+      "2af00892fd1da5dcbeedbedfa62741f9401fd8a0"
+    ],
+    "ultrasharp-4x.param": [
+      116029,
+      "b316829da47f8a69f89b5755211d7ba166a1e399"
+    ],
+    "high-fidelity-4x.bin": [
+      33424520,
+      "80d7a5d56afaf06ddb2770c022d44c3677a4d37c"
+    ],
+    "high-fidelity-4x.param": [
+      108039,
+      "aafe22d603d714ff07f3b1b24f5f0149c9767911"
+    ],
+    "remacri-4x.bin": [
+      33424520,
+      "74848459d3b39e17d82b0f9bd9c0b08040d27495"
+    ],
+    "remacri-4x.param": [
+      140295,
+      "8bfd554da07132362b7f75c69a2fc655a60c8c95"
+    ],
+    "ultramix-balanced-4x.bin": [
+      33424520,
+      "ecbc3058bee038c4b72a13cf3b0c4bf104bce813"
+    ],
+    "ultramix-balanced-4x.param": [
+      140295,
+      "8bfd554da07132362b7f75c69a2fc655a60c8c95"
+    ],
+    "4xLSDIRCompactC3.bin": [
+      1247368,
+      "5e9ec6ebb7d1811ccd9286a253e2575ae73b643c"
+    ],
+    "4xLSDIRCompactC3.param": [
+      2767,
+      "0c02905d51229cfe2c2e9f6562b01ce9dcc0713b"
+    ]
+  },
+  "catalog": [
+    {
+      "id": "realesrgan-x4plus",
+      "author": "Xintao Wang, Liangbin Xie, Chao Dong, Ying Shan",
+      "license": "BSD-3-Clause",
+      "page": "https://github.com/xinntao/Real-ESRGAN",
+      "label": "General",
+      "use": "Works on anything. Pick this if you are not sure.",
+      "weight": "Heavy",
+      "mb": 64,
+      "scales": [
+        4
+      ],
+      "files": [
+        "realesrgan-x4plus.param",
+        "realesrgan-x4plus.bin"
+      ],
+      "source": "engine zip"
+    },
+    {
+      "id": "realesrgan-x4plus-anime",
+      "author": "Xintao Wang, Liangbin Xie, Chao Dong, Ying Shan",
+      "license": "BSD-3-Clause",
+      "page": "https://github.com/xinntao/Real-ESRGAN",
+      "label": "Anime / Drawn art",
+      "use": "Anime, cartoons and drawn wallpapers. Clean lines.",
+      "weight": "Medium",
+      "mb": 17,
+      "scales": [
+        4
+      ],
+      "files": [
+        "realesrgan-x4plus-anime.param",
+        "realesrgan-x4plus-anime.bin"
+      ],
+      "source": "engine zip"
+    },
+    {
+      "id": "realesr-animevideov3",
+      "author": "Xintao Wang, Liangbin Xie, Chao Dong, Ying Shan",
+      "license": "BSD-3-Clause",
+      "page": "https://github.com/xinntao/Real-ESRGAN",
+      "label": "Animated video",
+      "use": "Anime and cartoon videos. Very fast.",
+      "weight": "Light",
+      "mb": 4,
+      "scales": [
+        2,
+        3,
+        4
+      ],
+      "files": [
+        "realesr-animevideov3-x2.param",
+        "realesr-animevideov3-x2.bin",
+        "realesr-animevideov3-x3.param",
+        "realesr-animevideov3-x3.bin",
+        "realesr-animevideov3-x4.param",
+        "realesr-animevideov3-x4.bin"
+      ],
+      "source": "engine zip"
+    },
+    {
+      "id": "upscayl-lite-4x",
+      "author": "Upscayl team",
+      "license": "Not stated - check the official page",
+      "page": "https://github.com/upscayl/upscayl",
+      "label": "Lite",
+      "use": "For basic hardware and built-in graphics. Fast on anything.",
+      "weight": "Light",
+      "mb": 3,
+      "scales": [
+        4
+      ],
+      "files": [
+        "upscayl-lite-4x.param",
+        "upscayl-lite-4x.bin"
+      ],
+      "source": "upscayl"
+    },
+    {
+      "id": "ultrasharp-4x",
+      "author": "Kim2091",
+      "license": "CC-BY-NC-SA-4.0 (non-commercial)",
+      "page": "https://openmodeldb.info/models/4x-UltraSharp",
+      "label": "Ultra Sharp",
+      "use": "3D renders and game screenshots. Very crisp edges.",
+      "weight": "Heavy",
+      "mb": 34,
+      "scales": [
+        4
+      ],
+      "files": [
+        "ultrasharp-4x.param",
+        "ultrasharp-4x.bin"
+      ],
+      "source": "upscayl"
+    },
+    {
+      "id": "high-fidelity-4x",
+      "author": "Helaman (HFA2k), packaged by Upscayl",
+      "license": "Not verified - check the official page",
+      "page": "https://github.com/upscayl/upscayl",
+      "label": "High Fidelity",
+      "use": "Photos of people and camera pictures. Natural look.",
+      "weight": "Heavy",
+      "mb": 34,
+      "scales": [
+        4
+      ],
+      "files": [
+        "high-fidelity-4x.param",
+        "high-fidelity-4x.bin"
+      ],
+      "source": "upscayl"
+    },
+    {
+      "id": "remacri-4x",
+      "author": "FoolhardyVEVO",
+      "license": "CC-BY-NC-SA-4.0 (non-commercial)",
+      "page": "https://openmodeldb.info/models/4x-Remacri",
+      "label": "Remacri",
+      "use": "Landscapes, nature and detailed textures.",
+      "weight": "Heavy",
+      "mb": 34,
+      "scales": [
+        4
+      ],
+      "files": [
+        "remacri-4x.param",
+        "remacri-4x.bin"
+      ],
+      "source": "upscayl"
+    },
+    {
+      "id": "ultramix-balanced-4x",
+      "author": "Kim2091",
+      "license": "Not verified - check the official page",
+      "page": "https://github.com/upscayl/upscayl",
+      "label": "Ultramix Balanced",
+      "use": "Mixed scenes. Sharp without looking over-processed. For strong graphics cards.",
+      "weight": "Heavy",
+      "mb": 34,
+      "scales": [
+        4
+      ],
+      "files": [
+        "ultramix-balanced-4x.param",
+        "ultramix-balanced-4x.bin"
+      ],
+      "source": "upscayl"
+    },
+    {
+      "id": "4xLSDIRCompactC3",
+      "author": "Helaman",
+      "license": "CC-BY-4.0",
+      "page": "https://openmodeldb.info/models/4x-LSDIRCompactC3",
+      "label": "Real-life video",
+      "use": "Camera-recorded videos and live footage. Fast.",
+      "weight": "Light",
+      "mb": 2,
+      "scales": [
+        4
+      ],
+      "files": [
+        "4xLSDIRCompactC3.param",
+        "4xLSDIRCompactC3.bin"
+      ],
+      "source": "custom"
+    },
+    {
+      "id": "lama-fp32",
+      "author": "LaMa authors (Roman Suvorov et al.); ONNX export by Carve",
+      "license": "Apache-2.0",
+      "page": "https://huggingface.co/Carve/LaMa-ONNX",
+      "label": "Ultrawide AI fill (208 MB)",
+      "use": "Paints extended sides on ultrawide scene wallpapers.",
+      "weight": "Heavy",
+      "mb": 208,
+      "scales": [
+        1
+      ],
+      "files": [
+        [
+          "lama_fp32.onnx",
+          "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx",
+          "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
+          208044816
+        ]
+      ],
+      "source": "lama",
+      "skip_engine": true,
+      "kind": "inpaint"
+    }
+  ]
+}

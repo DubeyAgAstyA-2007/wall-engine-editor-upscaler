@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">
+  <title>Wall Engine Editor and Upscaler</title>
+  <rect x="34" y="12" width="56" height="56" rx="11" fill="none" stroke="#4DB2FF" stroke-width="6.5"/>
+  <rect x="12" y="40" width="44" height="44" rx="9" fill="#0A3FBF" stroke="#FFFFFF" stroke-width="6.5"/>
+  <path d="M34 49 Q35.500 54 40 55.500 Q35.500 57 34 62 Q32.500 57 28 55.500 Q32.500 54 34 49Z" fill="#FFFFFF"/>
+  <path d="M19 77 L28 65 L34 72 L39 67 L48 77Z" fill="#4DB2FF"/>
+  <path d="M62 48 L80 30 M70 30 H80 V40 M62 38 V48 H72" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

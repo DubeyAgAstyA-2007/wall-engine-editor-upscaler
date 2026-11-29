@@ -1,0 +1,40 @@
+name: Bug report
+description: Something is broken or behaves wrongly
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say what you did, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open the app\n2. Drop a wallpaper folder\n3. Click Start"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options: [".msi installer", "Portable zip", "Run from source"]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: "1.0.0"
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics card (only for upscaling problems)
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Click "Show Log" in the app and paste it here. Remove anything private, such as your user name in file paths.
+      render: text
