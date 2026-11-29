@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build and packaging output
+/dist/
+/build/
+/release/
+*.spec
+*.msi
+*.wixobj
+*.wixpdb
+
+# Test and run output
+tmp/
+shots/
+out/
+
+# Local settings and downloaded tools or models (never commit these)
+settings*.json
+models_cache.json
+upscaler/
+*.onnx
+*.param
+*.bin
+*.zip
+
+# Editors, OS and assistant tools
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+desktop.ini
+.DS_Store
