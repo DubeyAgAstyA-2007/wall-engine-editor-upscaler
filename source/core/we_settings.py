@@ -1,5 +1,5 @@
 """Persistent path configuration and auto-detection for Wall Engine.
-Manages %APPDATA%\\WallpaperEditable\\settings.json with atomic writes,
+Manages %APPDATA%\\WallEngine\\settings.json with atomic writes,
 safe fallbacks, validation rules, and Steam library auto-detection.
 """
 import copy, json, os, pathlib, re, subprocess, sys, tempfile, uuid
@@ -15,11 +15,11 @@ def get_settings_path() -> pathlib.Path:
     base = os.environ.get("APPDATA")
     if not base:
         base = str(pathlib.Path.home())
-    return pathlib.Path(base) / "WallpaperEditable" / "settings.json"
+    return pathlib.Path(base) / "WallEngine" / "settings.json"
 
 
 def load() -> Dict[str, Any]:
-    """Load settings from %APPDATA%\\WallpaperEditable\\settings.json.
+    """Load settings from %APPDATA%\\WallEngine\\settings.json.
     Returns {} if missing, empty, or corrupted.
     """
     path = get_settings_path()

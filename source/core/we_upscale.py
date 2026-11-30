@@ -144,7 +144,7 @@ def sync_remote_catalogue(timeout: float = 4.0) -> str:
     """Fetch models.json from GitHub (cached in models_cache.json). Returns 'remote', 'cache' or 'built-in'."""
     cache_path = root() / "models_cache.json"
     try:
-        req = urllib.request.Request(REMOTE_CATALOGUE_URL, headers={"User-Agent": "WallpaperEditable/Upscaler"})
+        req = urllib.request.Request(REMOTE_CATALOGUE_URL, headers={"User-Agent": "WallEngine/Upscaler"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read(2 * 1024 * 1024).decode("utf-8"))
         if apply_manifest(data):
@@ -330,7 +330,7 @@ COMMUNITY_FILE_INFO: Dict[str, Tuple[int, str]] = {
 # --- Paths (Section 3.2) ---
 
 def root() -> pathlib.Path:
-    """Root upscaler folder: %APPDATA%\\WallpaperEditable\\upscaler (isolated by WE_SETTINGS_PATH)."""
+    """Root upscaler folder: %APPDATA%\\WallEngine\\upscaler (isolated by WE_SETTINGS_PATH)."""
     return we_settings.get_settings_path().parent / "upscaler"
 
 def exe() -> pathlib.Path:
@@ -354,7 +354,7 @@ def ffmpeg() -> Optional[pathlib.Path]:
     # Check default AppData upscaler path in case WE_SETTINGS_PATH is overridden
     appdata = os.environ.get("APPDATA")
     if appdata:
-        def_r = pathlib.Path(appdata) / "WallpaperEditable" / "upscaler" / "ffmpeg"
+        def_r = pathlib.Path(appdata) / "WallEngine" / "upscaler" / "ffmpeg"
         if def_r.exists():
             for p in def_r.rglob("ffmpeg.exe"):
                 if p.is_file():
@@ -503,7 +503,7 @@ def add_custom_model(folder: pathlib.Path) -> List[str]:
         test_passed = False
         inp_candidates = [
             root() / "engine" / "input.jpg",
-            pathlib.Path(os.environ.get("APPDATA", "")) / "WallpaperEditable" / "upscaler" / "realesrgan" / "input.jpg",
+            pathlib.Path(os.environ.get("APPDATA", "")) / "WallEngine" / "upscaler" / "realesrgan" / "input.jpg",
         ]
         inp_img = None
         for cand in inp_candidates:
@@ -941,7 +941,7 @@ def download_model(
         engine_zip = r_dir / "engine.zip"
 
         try:
-            req = urllib.request.Request(ENGINE_URL, headers={"User-Agent": "WallpaperEditable/Upscaler"})
+            req = urllib.request.Request(ENGINE_URL, headers={"User-Agent": "WallEngine/Upscaler"})
             with urllib.request.urlopen(req, timeout=30) as resp, open(engine_zip_part, "wb") as f_out:
                 hasher = hashlib.sha256()
                 total_bytes = int(resp.headers.get("Content-Length", 45474481))
@@ -1057,7 +1057,7 @@ def download_model(
                             existing = 0
                         if exp_bytes and existing == exp_bytes:
                             break
-                        headers = {"User-Agent": "WallpaperEditable/Upscaler"}
+                        headers = {"User-Agent": "WallEngine/Upscaler"}
                         if existing > 0:
                             headers["Range"] = f"bytes={existing}-"
                         req = urllib.request.Request(current_url, headers=headers)
@@ -1173,7 +1173,7 @@ def install_ffmpeg(
             exp_sha = r.read().decode("utf-8", errors="replace").strip().split()[0].lower()
 
         # Download ffmpeg zip
-        req = urllib.request.Request(FFMPEG_URL, headers={"User-Agent": "WallpaperEditable/Upscaler"})
+        req = urllib.request.Request(FFMPEG_URL, headers={"User-Agent": "WallEngine/Upscaler"})
         with urllib.request.urlopen(req, timeout=30) as resp, open(zip_part, "wb") as out_f:
             hasher = hashlib.sha256()
             total_b = int(resp.headers.get("Content-Length", 100 * 1024 * 1024))

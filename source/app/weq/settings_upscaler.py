@@ -847,7 +847,7 @@ class UpscalerTab(QWidget):
         def work():
             inp = we_upscale.root() / "engine" / "input.jpg"
             if not inp.is_file():
-                dev = pathlib.Path(os.environ.get("APPDATA", "")) / "WallpaperEditable" / "upscaler" / "realesrgan" / "input.jpg"
+                dev = pathlib.Path(os.environ.get("APPDATA", "")) / "WallEngine" / "upscaler" / "realesrgan" / "input.jpg"
                 inp = dev if dev.is_file() else inp
             if not inp.is_file():
                 self.bus.tested.emit(False, "Missing test input image")

@@ -62,8 +62,8 @@ Long work always runs off the UI thread (`run_in_pool` or a runner) and reports 
 
 | What | Where |
 |---|---|
-| Settings | `%APPDATA%\WallpaperEditable\settings.json` |
-| Upscaler engine, models, FFmpeg | `%APPDATA%\WallpaperEditable\upscaler\` |
+| Settings | `%APPDATA%\WallEngine\settings.json` |
+| Upscaler engine, models, FFmpeg | `%APPDATA%\WallEngine\upscaler\` |
 | Last good model list | `models_cache.json` next to the upscaler folder |
 | Converted wallpapers | the user's wallpaper app `projects/myprojects` folder |
 

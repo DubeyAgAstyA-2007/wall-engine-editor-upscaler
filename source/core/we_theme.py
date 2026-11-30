@@ -1,6 +1,6 @@
 """Theme system for Wall Engine.
 Defines tokens, two styles (Cyberpunk & One UI), derived colors, shape/type/motion tokens,
-safe persistence to %APPDATA%\\WallpaperEditable\\theme.json, and WCAG contrast maths.
+safe persistence to %APPDATA%\\WallEngine\\theme.json, and WCAG contrast maths.
 """
 import copy, json, os, pathlib, sys
 from typing import Any, Dict
@@ -538,12 +538,12 @@ def get_theme_path() -> pathlib.Path:
     base = os.environ.get("APPDATA")
     if not base:
         base = str(pathlib.Path.home())
-    p = pathlib.Path(base) / "WallpaperEditable" / "theme.json"
+    p = pathlib.Path(base) / "WallEngine" / "theme.json"
     return p
 
 
 def load_theme() -> Dict[str, Any]:
-    """Load theme from %APPDATA%\\WallpaperEditable\\theme.json.
+    """Load theme from %APPDATA%\\WallEngine\\theme.json.
     Broken, corrupted, or missing file never crashes and falls back to defaults.
     Preserves all unknown fields.
     """
@@ -580,7 +580,7 @@ def load_theme() -> Dict[str, Any]:
 
 
 def save_theme(theme: Dict[str, Any]):
-    """Save theme dict to %APPDATA%\\WallpaperEditable\\theme.json."""
+    """Save theme dict to %APPDATA%\\WallEngine\\theme.json."""
     try:
         path = get_theme_path()
         path.parent.mkdir(parents=True, exist_ok=True)
