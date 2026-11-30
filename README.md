@@ -26,7 +26,7 @@
 
 ## Why this exists
 
-Many Workshop wallpapers ship huge textures that will not open in the editor, or they are too small for your monitor. This app turns a downloaded wallpaper into a normal, editable project and makes it fit your screen, with no command line.
+Wall Engine is a tool for repacking and editing the wallpaper files of Wallpaper Engine. Many Workshop wallpapers ship huge textures that will not open in the editor, or they are too small for your monitor. This app turns a downloaded wallpaper into a normal, editable project and makes it fit your screen, with no command line.
 
 People usually search for: *how to edit a Steam Workshop wallpaper*, *unpack scene.pkg*, *convert .tex to png*, *wallpaper too big to open*, *upscale a wallpaper to 4K*, *make a wallpaper fit ultrawide*. This is the tool for that.
 
@@ -178,7 +178,7 @@ Fixes, features, better models, translations and docs are all welcome.
 
 Real-ESRGAN by Xintao Wang et al., Upscayl, OpenModelDB authors, LaMa by the advimman team and the Carve ONNX export. Fonts: Orbitron, Rajdhani and Share Tech Mono (SIL Open Font License, copies in `source/assets/fonts`). Full list with licenses in [MODELS.md](MODELS.md).
 
-This is an independent project. It is not affiliated with, endorsed by or connected to any wallpaper software or its makers.
+Wall Engine is an independent project. It is not affiliated with, endorsed by or connected to Wallpaper Engine, Steam or their makers. "Wallpaper Engine" and "Steam" are trademarks of their respective owners and are named here only to say which files this tool works with.
 
 ## License
 
