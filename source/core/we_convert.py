@@ -1,4 +1,4 @@
-"""Turn a Steam Workshop wallpaper folder into an editor-native Wallpaper Engine project.
+"""Turn a Steam Workshop wallpaper folder into an editor-ready wallpaper project.
 
 scene  : scene.pkg is unpacked and every .tex is turned back into what the editor itself keeps:
          a source image (PNG/JPG) + <name>.tex-json compile options. No .tex is left, no norecompile hack.

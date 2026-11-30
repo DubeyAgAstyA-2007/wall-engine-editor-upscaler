@@ -22,6 +22,7 @@ $PyArgs = if ($env:WE_PYTHON) { @() } else { @("-3.11") }
     --paths (Join-Path $Source "core") `
     --icon (Join-Path $Source "assets\app.ico") `
     --add-data "$(Join-Path $Source 'assets\fonts');assets\fonts" `
+    --add-data "$(Join-Path $Source 'assets\howto');assets\howto" `
     --add-data "$(Join-Path $Source 'assets\app.ico');." `
     --collect-binaries onnxruntime `
     --hidden-import onnxruntime `

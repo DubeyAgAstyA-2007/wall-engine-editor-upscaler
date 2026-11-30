@@ -79,7 +79,7 @@ def _load_pixmap_bytes(path: str) -> Optional[bytes]:
 
 
 class LibraryWindow(QMainWindow):
-    """Browse Steam Workshop and Wallpaper Engine project wallpapers."""
+    """Browse Steam Workshop and wallpaper app project wallpapers."""
 
     SORTS = ("Subscription date", "Last updated", "Name", "File size")
     TYPES = ("All", "Scene", "Video", "Web", "Application")
@@ -246,8 +246,8 @@ class LibraryWindow(QMainWindow):
         ws = s.get("workshopDir") or ""
         proj = s.get("projectsDir") or ""
         self.status_lbl.setText("Scanning library...")
-        self.log_panel.append("Scanning Wallpaper Engine library...")
-        _log("Scanning Wallpaper Engine library...")
+        self.log_panel.append("Scanning wallpaper app library...")
+        _log("Scanning wallpaper app library...")
         self._runner.start(ws, proj)
 
     def _on_batch(self, batch: list[dict[str, Any]]) -> None:

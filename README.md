@@ -28,7 +28,7 @@
 
 Many Workshop wallpapers ship huge textures that will not open in the editor, or they are too small for your monitor. This app turns a downloaded wallpaper into a normal, editable project and makes it fit your screen, with no command line.
 
-People usually search for: *how to edit a Wallpaper Engine wallpaper*, *unpack scene.pkg*, *convert .tex to png*, *wallpaper too big to open*, *upscale a wallpaper to 4K*, *make a wallpaper fit ultrawide*. This is the tool for that.
+People usually search for: *how to edit a Steam Workshop wallpaper*, *unpack scene.pkg*, *convert .tex to png*, *wallpaper too big to open*, *upscale a wallpaper to 4K*, *make a wallpaper fit ultrawide*. This is the tool for that.
 
 ## Features
 
@@ -56,7 +56,7 @@ Download from the **[latest release](../../releases/latest)**. Pick one:
 
 > **Windows SmartScreen:** the app is not code-signed, so Windows may say "unknown publisher". Choose *More info → Run anyway*, or build it from source yourself.
 
-**First run:** open **Settings → Locations** and point the app at your Wallpaper Engine folder. In Steam: right-click the app → *Manage* → *Browse local files*, then choose that folder.
+**First run:** open **Settings → Locations** and point the app at your wallpaper app folder. In Steam: right-click the app → *Manage* → *Browse local files*, then choose that folder. The first-run window and Settings both have a **Show me how, with pictures** drop-down that walks you through it.
 
 AI upscaling needs a Vulkan-capable graphics card. Models are not bundled; download the ones you want from **Settings → Upscaler**.
 
@@ -116,6 +116,29 @@ python -m weq.app
 
 Build the `.exe`, zip and installer: see [about/BUILD_AND_RELEASE.md](about/BUILD_AND_RELEASE.md).
 
+## New here? Your first contribution in 10 minutes
+
+No experience with this code is needed. Follow these steps in order.
+
+1. **Install the tools:** [Python 3.11](https://www.python.org/downloads/) and [Git](https://git-scm.com/downloads). Both have normal installers.
+2. **Get the code:** click **Fork** on GitHub, then clone *your* fork (the commands under [Run from source](#run-from-source)).
+3. **Start the app:** `python -m weq.app` (from `sourcepp`). If a window opens, your setup works.
+4. **Find something small:** open an issue labelled [`good first issue`](../../labels/good%20first%20issue), or fix a typo or a dead link in [`models.json`](models.json).
+5. **Know where things live:**
+   - the look and the screens are in `source/app/weq/`
+   - the unpacking, converting and upscaling logic is in `source/core/` (no UI code there)
+   - every screen has a test in `source/tests/`
+6. **Make your change** on a new branch: `git checkout -b my-fix`.
+7. **Run the tests** before you commit. In PowerShell, from the repo folder:
+   ```powershell
+   $env:QT_QPA_PLATFORM = "offscreen"
+   Get-ChildItem source	ests	est_*.py | ForEach-Object { python $_.FullName }
+   ```
+   Each file should end with `OK` or `PASS`. Tests never download anything and never touch your real wallpapers.
+8. **Open a pull request** and fill in the short template. Small pull requests get reviewed fastest.
+
+Stuck? Open an issue and say what you tried. Questions are welcome. The [about/](about/) folder explains the project, the rules and the test set-up in short pages.
+
 ## Contribute
 
 Fixes, features, better models, translations and docs are all welcome.
@@ -136,7 +159,7 @@ Fixes, features, better models, translations and docs are all welcome.
 └── source/            all the code
     ├── app/weq/       the Qt user interface
     ├── core/          conversion, upscaling and settings (no UI)
-    ├── assets/        logo, icon, fonts
+    ├── assets/        logo, icon, fonts, how-to pictures
     ├── tests/         automated tests (never download anything)
     └── build/         build script and Windows installer definition
 ```

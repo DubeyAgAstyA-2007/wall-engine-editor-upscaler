@@ -1,4 +1,4 @@
-"""Personal-use unpacker for Wallpaper Engine scene.pkg (format PKGV00xx, unencrypted).
+"""Personal-use unpacker for wallpaper app scene.pkg (format PKGV00xx, unencrypted).
 
 Layout (little-endian): str(u32 len + bytes) magic, u32 count,
 count x [str name, u32 offset, u32 size]; data starts right after the table, offsets are relative to it.

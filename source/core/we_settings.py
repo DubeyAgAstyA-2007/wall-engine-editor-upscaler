@@ -78,7 +78,7 @@ def set(key: str, value: Any) -> None:
 # --- Auto-detection ---
 
 def autodetect() -> Dict[str, Optional[str]]:
-    """Auto-detect Steam Workshop and Wallpaper Engine projects folders."""
+    """Auto-detect Steam Workshop and wallpaper app projects folders."""
     detected = {"workshopDir": None, "projectsDir": None, "weDir": None}
     steam_bases = []
 
@@ -238,7 +238,7 @@ def validate_projects(path_str: Optional[str], workshop_str: Optional[str] = Non
 
 
 def validate_we_dir(path_str: Optional[str]) -> Tuple[bool, bool, str, Dict[str, str]]:
-    """Validate the one Wallpaper Engine folder.
+    """Validate the one wallpaper app folder.
     Returns: (is_valid, is_warning, message, dirs). dirs is {} when not valid."""
     if not path_str or not str(path_str).strip():
         return False, False, "✕ Path is required", {}
@@ -249,7 +249,7 @@ def validate_we_dir(path_str: Optional[str]) -> Tuple[bool, bool, str, Dict[str,
         return False, False, "✕ Not found: Folder does not exist", {}
     has_exe = (we / "wallpaper32.exe").exists() or (we / "wallpaper64.exe").exists()
     if not has_exe and not (we / "projects").is_dir():
-        return False, False, "✕ Wallpaper Engine is not installed in this folder", {}
+        return False, False, "✕ The wallpaper app is not installed in this folder", {}
     dirs = derive_dirs(we)
     try:
         pathlib.Path(dirs["projectsDir"]).mkdir(parents=True, exist_ok=True)
@@ -261,7 +261,7 @@ def validate_we_dir(path_str: Optional[str]) -> Tuple[bool, bool, str, Dict[str,
     ws_ok, ws_warn, _ = validate_workshop(dirs["workshopDir"])
     if not ws_ok or ws_warn:
         return True, True, "⚠ Folder is OK, but no downloaded wallpapers were found yet", dirs
-    return True, False, "✓ OK: Wallpaper Engine folder found", dirs
+    return True, False, "✓ OK: wallpaper app folder found", dirs
 
 
 def are_settings_valid() -> bool:

@@ -32,6 +32,7 @@ import we_settings
 import we_theme
 import we_upscale
 from weq.dialogs import ConfirmDownloadDialog, CustomModelGuideDialog
+from weq.widgets.howto import FolderHowTo
 from weq.widgets.simple import (
     GradientProgress,
     apply_window_chrome,
@@ -211,11 +212,11 @@ class SettingsWindow(QMainWindow):
         lay.setContentsMargins(8, 8, 8, 8)
         lay.setSpacing(10)
 
-        card = _make_card("WALLPAPER ENGINE FOLDERS", w)
+        card = _make_card("WALLPAPER APP FOLDERS", w)
         c_lay = card.body  # type: ignore[attr-defined]
         cur = we_settings.load()
 
-        we_lbl = QLabel("Wallpaper Engine folder", card)
+        we_lbl = QLabel("Wallpaper app folder", card)
         we_lbl.setObjectName("caption")
         c_lay.addWidget(we_lbl)
 
@@ -232,7 +233,7 @@ class SettingsWindow(QMainWindow):
 
         self.loc_howto_lbl = QLabel(
             "1. Open Steam, go to your Library.\n"
-            "2. Right-click Wallpaper Engine, then Manage, then Browse local files.\n"
+            "2. Right-click the wallpaper app, then Manage, then Browse local files.\n"
             "3. In the Explorer window that opens, click the address bar and copy the path "
             "(it ends in ...\\steamapps\\common\\wallpaper_engine).\n"
             "4. Paste it in the box above, or press Browse and pick that folder, then Save Locations.\n"
@@ -242,6 +243,7 @@ class SettingsWindow(QMainWindow):
         self.loc_howto_lbl.setObjectName("secondary")
         self.loc_howto_lbl.setWordWrap(True)
         c_lay.addWidget(self.loc_howto_lbl)
+        c_lay.addWidget(FolderHowTo(card))
 
         self.loc_found_lbl = QLabel("", card)
         self.loc_found_lbl.setObjectName("caption")
@@ -267,7 +269,7 @@ class SettingsWindow(QMainWindow):
         return w
 
     def _browse_we_dir(self) -> None:
-        chosen = QFileDialog.getExistingDirectory(self, "Select Wallpaper Engine folder", self.loc_we_edit.text().strip())
+        chosen = QFileDialog.getExistingDirectory(self, "Select wallpaper app folder", self.loc_we_edit.text().strip())
         if chosen:
             self.loc_we_edit.setText(chosen)
             self._validate_locations()
@@ -296,7 +298,7 @@ class SettingsWindow(QMainWindow):
             return
         we_settings.save(self._we_dirs)
         show_toast(self, "Settings saved successfully", kind="ok")
-        _log(f"Wallpaper Engine folder set to {self._we_dirs.get('weDir', '')}")
+        _log(f"Wallpaper app folder set to {self._we_dirs.get('weDir', '')}")
         _log(f"Workshop folder: {self._we_dirs.get('workshopDir', '')}")
         _log(f"Projects folder: {self._we_dirs.get('projectsDir', '')}")
 

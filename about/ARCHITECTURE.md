@@ -17,7 +17,7 @@ source/
 | `we_convert.py` | The pipeline: `convert(...)` runs unpack, texture conversion, resize, size limit, upscale and writes the project. Also finds the Workshop and projects folders |
 | `we_upscale.py` | Model catalogue, engine and FFmpeg download, model install/remove, GPU check, running the upscaler, `models.json` loading |
 | `we_widen.py` | Ultrawide fill (`widen_scene`, `fill_sides_ai`) with the LaMa model through onnxruntime |
-| `we_settings.py` | Loads and saves `settings.json`, auto-detects the Wallpaper Engine folders |
+| `we_settings.py` | Loads and saves `settings.json`, auto-detects the wallpaper app folders |
 | `we_theme.py` | Theme data: styles (Cyberpunk, One UI), dark/light, colour roles, `resolve_tokens` |
 
 ## UI (`source/app/weq`)
@@ -65,7 +65,7 @@ Long work always runs off the UI thread (`run_in_pool` or a runner) and reports 
 | Settings | `%APPDATA%\WallpaperEditable\settings.json` |
 | Upscaler engine, models, FFmpeg | `%APPDATA%\WallpaperEditable\upscaler\` |
 | Last good model list | `models_cache.json` next to the upscaler folder |
-| Converted wallpapers | the user's Wallpaper Engine `projects/myprojects` folder |
+| Converted wallpapers | the user's wallpaper app `projects/myprojects` folder |
 
 ## Test and debug switches (environment variables)
 

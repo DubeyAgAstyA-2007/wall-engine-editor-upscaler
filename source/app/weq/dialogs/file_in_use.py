@@ -1,4 +1,4 @@
-"""Dialog shown when output files are locked by Wallpaper Engine or another app."""
+"""Dialog shown when output files are locked by the wallpaper app or another app."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ class FileInUseDialog(QDialog):
         root.addWidget(hdr)
 
         top_msg = QLabel(
-            "Wallpaper Engine (or another program) has these files open, so they can't be replaced yet:",
+            "The wallpaper app (or another program) has these files open, so they can't be replaced yet:",
             self,
         )
         top_msg.setObjectName("secondary")

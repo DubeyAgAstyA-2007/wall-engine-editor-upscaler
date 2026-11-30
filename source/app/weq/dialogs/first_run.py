@@ -1,4 +1,4 @@
-"""First-run dialog to configure the Wallpaper Engine installation folder."""
+"""First-run dialog to configure the wallpaper app installation folder."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 import we_settings
+from weq.widgets.howto import FolderHowTo
 
 
 def _log(msg: str) -> None:
@@ -30,7 +31,7 @@ def _log(msg: str) -> None:
 
 
 class FirstRunDialog(QDialog):
-    """Modal first-run dialog asking the user to configure Wallpaper Engine folder.
+    """Modal first-run dialog asking the user to configure the wallpaper app folder.
 
     exec() returns QDialog.Accepted when saved; .chosen_path holds the chosen path.
     """
@@ -57,13 +58,13 @@ class FirstRunDialog(QDialog):
         root.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         root.setSpacing(12)
 
-        title = QLabel("Welcome: set your Wallpaper Engine folder", self)
+        title = QLabel("Welcome: set your wallpaper app folder", self)
         title.setObjectName("title")
         title.setWordWrap(True)
         root.addWidget(title)
 
         intro = QLabel(
-            "The app needs to know where Wallpaper Engine is installed. "
+            "The app needs to know where the wallpaper app is installed. "
             "It finds your downloaded wallpapers and your projects from that one folder.\n"
             "You can change this anytime in Settings > Locations.",
             self,
@@ -71,8 +72,9 @@ class FirstRunDialog(QDialog):
         intro.setObjectName("secondary")
         intro.setWordWrap(True)
         root.addWidget(intro)
+        root.addWidget(FolderHowTo(self))
 
-        field_lbl = QLabel("Wallpaper Engine folder", self)
+        field_lbl = QLabel("Wallpaper app folder", self)
         field_lbl.setObjectName("caption")
         root.addWidget(field_lbl)
 
@@ -121,7 +123,7 @@ class FirstRunDialog(QDialog):
 
     def _browse(self) -> None:
         start = self.path_edit.text().strip() or str(we_settings.autodetect().get("weDir") or "")
-        chosen = QFileDialog.getExistingDirectory(self, "Select Wallpaper Engine folder", start)
+        chosen = QFileDialog.getExistingDirectory(self, "Select wallpaper app folder", start)
         if chosen:
             self.path_edit.setText(chosen)
 
@@ -151,7 +153,7 @@ class FirstRunDialog(QDialog):
             we_settings.save(self._validated_dirs)
         except Exception:
             pass
-        _log(f"Setup saved: Wallpaper Engine at {self.chosen_path}")
+        _log(f"Setup saved: wallpaper app at {self.chosen_path}")
         self.accept()
 
     def _on_quit(self) -> None:
