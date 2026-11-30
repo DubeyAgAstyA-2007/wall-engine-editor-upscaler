@@ -1,4 +1,4 @@
-"""Theme system for Wallpaper Editable.
+"""Theme system for Wall Engine.
 Defines tokens, two styles (Cyberpunk & One UI), derived colors, shape/type/motion tokens,
 safe persistence to %APPDATA%\\WallpaperEditable\\theme.json, and WCAG contrast maths.
 """
