@@ -171,7 +171,7 @@ class UpscalerTab(QWidget):
         c.body.addWidget(self.puppet_cb)
         c.body.addWidget(self._note(
             "Characters that bend and move (puppet warp) are skipped by default. Turn this on to sharpen them too. "
-            "Beta: check the result in Wallpaper Engine before deleting the original.", c))
+            "Beta: check the result in the wallpaper app before deleting the original.", c))
 
         holder = QWidget(c)
         row = QHBoxLayout(holder)

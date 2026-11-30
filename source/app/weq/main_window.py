@@ -298,7 +298,7 @@ class MainWindow(QMainWindow):
             pass
 
         self.library_btn = make_button("Library", variant="secondary", parent=page)
-        self.library_btn.setToolTip("Browse your Wallpaper Engine library. (Ctrl+O)")
+        self.library_btn.setToolTip("Browse your wallpaper app library. (Ctrl+O)")
         hdr.addWidget(self.library_btn)
 
         self.settings_btn = make_button("Settings", variant="secondary", parent=page)

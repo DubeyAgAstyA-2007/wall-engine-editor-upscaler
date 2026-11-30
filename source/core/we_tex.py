@@ -1,4 +1,4 @@
-"""Exact reader for Wallpaper Engine .tex (TEXV0004/5 + TEXI0001 + TEXB0001-4), from the engine's own loader.
+"""Exact reader for wallpaper app .tex (TEXV0004/5 + TEXI0001 + TEXB0001-4), from the engine's own loader.
 
 Layout (little-endian, derived from Ghidra of wallpaper64.exe FUN_14015c8d0 / resourcecompiler64.exe):
   "TEXV000n\\0" "TEXI0001\\0"  format, flags, texW, texH, imgW, imgH, unk

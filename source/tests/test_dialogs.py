@@ -48,7 +48,7 @@ class TestDialogs(unittest.TestCase):
     def test_first_run_dialog(self) -> None:
         not_we = _TMP_DIR / "not_we"
         not_we.mkdir(exist_ok=True)
-        bad = FirstRunDialog(current_we_path=str(not_we))   # not a Wallpaper Engine folder
+        bad = FirstRunDialog(current_we_path=str(not_we))   # not a wallpaper app folder
         self.assertFalse(bad.save_btn.isEnabled())
         bad.close()
 
