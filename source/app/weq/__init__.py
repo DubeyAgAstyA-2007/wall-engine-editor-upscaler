@@ -1,4 +1,4 @@
-"""Wallpaper Editable, Qt UI package. Backend modules (we_*.py) live one folder up and are reused unchanged."""
+"""Wall Engine, Qt UI package. Backend modules (we_*.py) live one folder up and are reused unchanged."""
 import pathlib
 import sys
 

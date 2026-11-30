@@ -1,4 +1,4 @@
-"""Application entry point for the PySide6 Wallpaper Editable UI."""
+"""Application entry point for the PySide6 Wall Engine UI."""
 
 from __future__ import annotations
 

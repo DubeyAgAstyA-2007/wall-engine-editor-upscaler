@@ -1,4 +1,4 @@
-"""AI Upscaler engine interface for Wallpaper Editable.
+"""AI Upscaler engine interface for Wall Engine.
 Manages Real-ESRGAN ncnn Vulkan binary, model downloads/verification, GPU device enumeration,
 image and video upscaling, and custom model imports.
 Follows zero-external-download protocol during builds and automated tests.

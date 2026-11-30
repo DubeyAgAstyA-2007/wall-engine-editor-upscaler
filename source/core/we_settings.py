@@ -1,4 +1,4 @@
-"""Persistent path configuration and auto-detection for Wallpaper Editable.
+"""Persistent path configuration and auto-detection for Wall Engine.
 Manages %APPDATA%\\WallpaperEditable\\settings.json with atomic writes,
 safe fallbacks, validation rules, and Steam library auto-detection.
 """

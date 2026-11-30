@@ -1,4 +1,4 @@
-"""Ultrawide scene widening for Wallpaper Editable.
+"""Ultrawide scene widening for Wall Engine.
 
 Extends 16:9 / narrower scene wallpapers to ultrawide targets (e.g. 21:9)
 by widening orthogonalprojection, centering top-level objects, extending the
