@@ -145,7 +145,7 @@ def autodetect() -> Dict[str, Optional[str]]:
 
 
 def find_we_dir(path_str: Optional[str]) -> Optional[pathlib.Path]:
-    """Return the wallpaper_engine folder for a path that is that folder, inside it, or above it. None if not found."""
+    """Return the wallpaper app folder (Steam's install folder) for a path that is that folder, inside it, or above it. None if not found."""
     if not path_str or not str(path_str).strip():
         return None
     p = pathlib.Path(str(path_str).strip().strip('"'))
@@ -160,7 +160,7 @@ def find_we_dir(path_str: Optional[str]) -> Optional[pathlib.Path]:
 
 
 def derive_dirs(we_dir) -> Dict[str, str]:
-    """The three settings values that follow from the wallpaper_engine folder."""
+    """The three settings values that follow from the wallpaper app folder."""
     we = pathlib.Path(we_dir)
     return {
         "weDir": str(we),
@@ -244,7 +244,7 @@ def validate_we_dir(path_str: Optional[str]) -> Tuple[bool, bool, str, Dict[str,
         return False, False, "✕ Path is required", {}
     we = find_we_dir(path_str)
     if we is None:
-        return False, False, "✕ This is not the Wallpaper Engine folder. The path should end with \\steamapps\\common\\wallpaper_engine", {}
+        return False, False, "✕ This is not the wallpaper app folder. The path should end with \\steamapps\\common\\wallpaper_engine", {}
     if not we.is_dir():
         return False, False, "✕ Not found: Folder does not exist", {}
     has_exe = (we / "wallpaper32.exe").exists() or (we / "wallpaper64.exe").exists()
