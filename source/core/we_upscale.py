@@ -799,6 +799,9 @@ def pick_scale(factor: float, scales: List[int]) -> int:
             return s
     return sorted_scales[-1]
 
+MAX_SIDE = 3840      # no picture or video is ever upscaled past 4K (avoids the editor's "textures too big" error)
+
+
 def upscale_image(
     im: Image.Image,
     factor: float,
@@ -812,10 +815,9 @@ def upscale_image(
     """
     if model_id is None and model is not None:
         model_id = model
+    factor = min(factor, 4.0, MAX_SIDE / max(im.width, im.height, 1))     # hard cap: never past 4K
     if factor <= 1.0:
         return im.copy()
-    if factor > 4.0:
-        factor = 4.0
 
     target_w = max(1, round(im.width * factor))
     target_h = max(1, round(im.height * factor))

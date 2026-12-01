@@ -97,6 +97,25 @@ def has_onnxruntime() -> bool:
         return False
 
 
+def explain_error(e) -> str:
+    """One plain sentence on why a conversion failed, for the log. Unknown errors keep their own text."""
+    if isinstance(e, PermissionError):
+        return f"Windows refused access to a file or folder ({e.filename or 'unknown'}). Close the wallpaper app or any program using it, or pick another output folder in Settings > Locations."
+    if isinstance(e, FileNotFoundError):
+        return f"A file or folder is missing: {e.filename or e}. The wallpaper may have been moved, deleted or unsubscribed."
+    if isinstance(e, OSError) and getattr(e, "errno", None) == 28:
+        return "The disk is full. Free some space or choose another output folder."
+    if isinstance(e, MemoryError):
+        return "Out of memory while handling a very large texture. Close other programs or pick a smaller resolution."
+    if isinstance(e, AssertionError) and "not a pkg" in str(e):
+        return "scene.pkg is damaged or not a valid wallpaper package. Re-download the wallpaper in Steam."
+    if isinstance(e, (KeyError, ValueError, IndexError)):
+        return f"The wallpaper has data the app could not read ({type(e).__name__}: {e}). It may use a newer or unusual format; please report it."
+    if isinstance(e, OSError):
+        return f"System error: {e}"
+    return f"{type(e).__name__}: {e}"
+
+
 def build_upscaler_arg(model_hint: str = "", cancel_event=None, confirm_video=None):
     """Port of Tk _upscaler_arg. model_hint = label or id picked on the home screen (may be empty)."""
     if not we_settings.get("upscaleEnabled", False):
@@ -285,8 +304,14 @@ class ConvertRunner(QObject):
                     self.progress.emit(row, pct, f"Wallpaper {_i + 1} of {total}: {_t} · {msg}")
 
                 report = {}
+                shrunk = [0]
+                _plog = p_log
+
+                def p_log(msg, _plog=_plog):
+                    shrunk[0] += "downscaled" in str(msg)
+                    _plog(msg)
                 try:
-                    if upscaler_choice == "original":
+                    if upscaler_choice == "original" or opt.get("no_upscale"):   # size-limit mode never upscales
                         up = False
                     elif upscaler_choice is not None:
                         self.item_skipped.emit(row, "Needs the upscaler")
@@ -297,8 +322,11 @@ class ConvertRunner(QObject):
                         up = build_upscaler_arg(opt.get("model", ""), self._active_cancel, self._confirm_video)
                     wf = it.get("wide_fill")
                     wf = None if wf in (None, "crop") else wf
+                    p_log("Options: " + (f"{size[0]}x{size[1]} (shrinks only textures larger than needed to cover it)" if size else "original size")
+                          + (f", {target_mb} MB limit" if target_mb else ", no size limit")
+                          + (f", AI upscaling {up.get('image_model')}" if isinstance(up, dict) else ", AI upscaling off"))
                     kw = dict(out_root=out_root, size=size, target_mb=target_mb, log=p_log, progress=p_prog,
-                              report=report, wide_fill=wf)
+                              report=report, wide_fill=wf, tex_copy=bool(opt.get("tex_copy")))
                     try:
                         out = we_convert.convert(it["path"], upscaler=up, **kw)
                     except we_convert.FileLockedError as fle:
@@ -323,6 +351,9 @@ class ConvertRunner(QObject):
                                 self.item_skipped.emit(r2, "Needs the upscaler")
                             break
                     ok += 1
+                    if size and not shrunk[0]:
+                        p_log(f"No texture was larger than {size[0]}x{size[1]}, so nothing needed shrinking "
+                              "(textures are only ever shrunk, never stretched; use AI upscaling to enlarge).")
                     self.item_report.emit(row, report)
                     self.item_done.emit(row, str(out))
                     if do_delete:
@@ -337,7 +368,9 @@ class ConvertRunner(QObject):
                     tb = traceback.format_exc()
                     failed += 1
                     wlog.log(f"Failed {title}: {e}\n{tb}", source="Convert", level="error")
-                    self.item_failed.emit(row, f"{e}\n{tb}")
+                    reason = explain_error(e)
+                    self.log.emit(f"[{title}] FAILED: {reason}")
+                    self.item_failed.emit(row, reason)
                 finished += 1
         finally:
             keep_awake(False)

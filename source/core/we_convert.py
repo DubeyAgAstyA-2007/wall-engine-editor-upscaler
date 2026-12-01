@@ -6,7 +6,10 @@ video/web/application : files are copied unchanged, only the Workshop link is re
 Usage: python we_convert.py <workshop_id | folder> [out_root] [--resize WxH] [--upscale]
 """
 import hashlib, json, os, pathlib, shutil, struct, subprocess, sys, tempfile, time
+import re
 import we_tex, we_unpack, we_upscale
+
+_EDITABLE_TAIL = re.compile(r" \(editable(?: \d+)?\)$")      # tag added to every converted wallpaper's name
 
 class UpscalerNeeded(Exception):
     """Raised when the chosen size is larger than the wallpaper and no upscaler was given. args: (native_wh, target_wh, [missing])"""
@@ -142,9 +145,10 @@ def saved_values(wid, projects_dir=None):
 Q = {"scale": 1.0, "q": None}      # size-target pass: extra scale factor and JPEG quality for opaque colour images
 
 
-def _fit(im, size):
-    """Shrink to just cover the display (and by the size-target factor); never enlarge."""
-    s = min(1.0, max(size[0] / im.width, size[1] / im.height)) if size else 1.0
+def _fit(im, size, like=None):
+    """Shrink to just cover the display (and by the size-target factor); never enlarge.
+    like: sizes of all frames of an image sequence; they share one factor so their sizes stay in proportion."""
+    s = min(1.0, max(max(size[0] / w, size[1] / h) for w, h in (like or [im.size]))) if size else 1.0
     s *= Q["scale"]
     if s >= 1: return im
     return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), we_tex.Image.LANCZOS)
@@ -267,6 +271,16 @@ def apply_upscaled(out, entry, im):
     })
 
 
+MAX_SIDE = we_upscale.MAX_SIDE      # hard 4K cap: remaking a 1440p copy used to stack another upscale on top (8K)
+
+
+def _cap_up(up, w, h):
+    """Upscale factor limited so the longest side stays within MAX_SIDE; None when there is no room left to grow."""
+    if not up: return None
+    up = min(up, MAX_SIDE / max(w, h, 1))
+    return up if up > 1.02 else None
+
+
 def _release_autosize(out, shrunk):
     """A model with autosize:true takes its layer size from the texture's pixels, so a shrunk texture would shrink the layer
     when the editor opens the project. Dropping the flag keeps the scene.json object size (the original size)."""
@@ -305,10 +319,11 @@ def _resize_loose_images(out, size, up, keep, layer_stems, shrunk, image_model, 
             im0.load()
             im = im0.copy()
         new = im
-        if up and rel_stem in layer_stems:
+        up_i = _cap_up(up, im.width, im.height)
+        if up_i and rel_stem in layer_stems:
             try:
-                if up * Q["scale"] > 1:
-                    new = we_upscale.upscale_image(im, up, model_id=image_model, cancel=cancel_evt)
+                if up_i * Q["scale"] > 1:
+                    new = we_upscale.upscale_image(im, up_i, model_id=image_model, cancel=cancel_evt)
                     if Q["scale"] < 1.0:
                         new = _fit(new, None)
                 else:
@@ -318,8 +333,8 @@ def _resize_loose_images(out, size, up, keep, layer_stems, shrunk, image_model, 
                 if report is not None and "upscale_failed" in report:
                     report["upscale_failed"].append({
                         "kind": "image", "file": f.relative_to(out).as_posix(), "stem": rel_stem, "fmt": 0,
-                        "orig": list(im.size), "want": [round(im.width * up), round(im.height * up)],
-                        "factor": float(up), "reason": reason,
+                        "orig": list(im.size), "want": [round(im.width * up_i), round(im.height * up_i)],
+                        "factor": float(up_i), "reason": reason,
                     })
                 new = im
         else:
@@ -341,6 +356,8 @@ def convert_tex(tex_path, mat, size=None, keep_size=False, shrunk=None,
     """Replace tex_path by source image(s) + .tex-json. Returns a short note.
     keep_size: never resize this texture. shrunk: dict that gets {stem: (orig_w, orig_h)} when the base image was resized."""
     t = parsed_tex if parsed_tex is not None else we_tex.parse(tex_path.read_bytes())
+    if t.tail.startswith(b"TEXS"):      # sprite sheet: its frame table lives only inside the .tex, so plain pictures would lose it
+        return "sprite sheet kept as is"
     if keep_size:
         size = None
         up = None
@@ -396,7 +413,7 @@ def convert_tex(tex_path, mat, size=None, keep_size=False, shrunk=None,
                                 })
                             fi = im
                 else:
-                    fi = _fit(im, size) if lossy else im
+                    fi = _fit(im, size, [(f[0]["w"], f[0]["h"]) for f in t.images] if t.image_count > 1 else None) if lossy else im
 
                 if i == 0 and fi.size != im.size:
                     resized = (im.size, fi.size)
@@ -474,8 +491,15 @@ LADDER = [(None, 1.0), (92, 1.0), (88, .9), (84, .8), (80, .7), (76, .6), (72, .
 def folder_mb(p): return sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) / 1e6
 
 
-def convert(src, out_root=None, size=None, log=print, target_mb=None, progress=None, upscaler=False, report=None, wide_fill=None):
-    """size=(w,h): shrink to cover that resolution. target_mb: keep lowering quality/scale until the folder fits."""
+def fit_mb(p, tex_copy=False):
+    """Folder size for the size-limit check. tex_copy adds each loose picture again: the editor writes a .tex next to every PNG/JPG on apply."""
+    fs = [f for f in p.rglob("*") if f.is_file()]
+    extra = sum(f.stat().st_size for f in fs if f.suffix.lower() in (".png", ".jpg", ".jpeg")) if tex_copy else 0
+    return (sum(f.stat().st_size for f in fs) + extra) / 1e6
+
+
+def convert(src, out_root=None, size=None, log=print, target_mb=None, progress=None, upscaler=False, report=None, wide_fill=None, tex_copy=False):
+    """size=(w,h): shrink to cover that resolution. target_mb: keep lowering quality/scale until the folder fits (tex_copy: also leave room for the editor's .tex copies)."""
     out_root = out_root or get_projects_dir()
 
     # Cleanup leftovers older than 1 day
@@ -518,11 +542,11 @@ def convert(src, out_root=None, size=None, log=print, target_mb=None, progress=N
                     upscaler=upscaler, report=report, cache_dir=cache_dir, target_mb=target_mb,
                     wide_fill=wide_fill,
                 )
-                if not target_mb or folder_mb(stage) <= target_mb: break
+                if not target_mb or fit_mb(stage, tex_copy) <= target_mb: break
                 if idx == len(ladder):
-                    log(f"Could not reach {target_mb:g} MB: final size is {folder_mb(stage):.0f} MB at the lowest quality")
+                    log(f"Could not reach {target_mb:g} MB: final size is {fit_mb(stage, tex_copy):.0f} MB at the lowest quality")
                 else:
-                    log(f"{folder_mb(stage):.0f} MB > {target_mb:g} MB, retrying smaller")
+                    log(f"{fit_mb(stage, tex_copy):.0f} MB > {target_mb:g} MB, retrying smaller")
         Q.update(q=None, scale=1.0)
         out = publish_staged(stage, final, log)        # may raise FileLockedError; the stage is kept for a retry
         log(f"done -> {out}")
@@ -550,8 +574,12 @@ def _convert(src, out_root, size, log, progress=None, attempt_note="", upscaler=
     if (src / "assets.json").exists() and kind not in ("scene", "video", "web", "application"):
         raise SystemExit("asset pack: nothing to convert")
     name = "".join(c for c in pj.get("title", src.name) if c not in '<>:"/\\|?*').strip() or src.name
-    base = name[:-len(" (editable)")] if name.endswith(" (editable)") else name
+    base = _EDITABLE_TAIL.sub("", name) or name
     final = pathlib.Path(out_root) / f"{base} (editable)"
+    n_copy = 2
+    while final.exists():                      # never overwrite an earlier result: "(editable 2)", "(editable 3)" ...
+        final = pathlib.Path(out_root) / f"{base} (editable {n_copy})"
+        n_copy += 1
     out = _staging_root(out_root) / f"{base}-{os.getpid()}-{int(time.time()*1000)}"
     if out.exists(): shutil.rmtree(out)
     actions = report.setdefault("actions", []) if report is not None else []
@@ -629,7 +657,7 @@ def _convert(src, out_root, size, log, progress=None, attempt_note="", upscaler=
         n_up = n_down = 0
         for i, (t, can_up, rel_stem, parsed_t) in enumerate(tex_plan, 1):
             rel = t.relative_to(out).as_posix()
-            tex_up = up if can_up else None
+            tex_up = _cap_up(up, parsed_t.img_w, parsed_t.img_h) if can_up else None
             weight = 10 if can_up else 1
 
             last_prog_time = [0.0]
@@ -718,6 +746,7 @@ def _convert(src, out_root, size, log, progress=None, attempt_note="", upscaler=
                         vw, vh = vinfo["width"], vinfo["height"]
                         scene_wh = f"{vw}x{vh}"
                         v_factor = min(size[0] / vw, size[1] / vh) if size else 1.0
+                        if v_factor > 1.02: v_factor = max(1.0, min(v_factor, MAX_SIDE / max(vw, vh)))      # 4K cap
                         if v_factor > 1.02:
                             if upscaler is None:
                                 shutil.rmtree(out, ignore_errors=True)
@@ -774,7 +803,7 @@ def _convert(src, out_root, size, log, progress=None, attempt_note="", upscaler=
     p = json.loads((out / "project.json").read_text(encoding="utf-8-sig"))
     p.pop("workshopid", None); p.pop("workshopurl", None)
     title = p.get("title", name)
-    if not title.endswith(" (editable)"): p["title"] = title + " (editable)"
+    p["title"] = (_EDITABLE_TAIL.sub("", title) or title) + final.name[len(base):]      # same tag as the folder name
     props = p.get("general", {}).get("properties", {})
     for k, v in saved_values(src.name, out_root).items():
         if k in props: props[k]["value"] = v

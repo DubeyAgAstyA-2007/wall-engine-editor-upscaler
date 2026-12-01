@@ -34,3 +34,6 @@ upscaler/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Local code-index state
+.codeatlas-sa/

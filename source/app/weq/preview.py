@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import io
 import os
+import re
+import shutil
+import struct
 from pathlib import Path
 from typing import Any, Optional
 
@@ -25,6 +29,76 @@ from weq.widgets.simple import (
     attach_background,
     make_button,
 )
+
+
+_IMG_EXT = (".png", ".jpg", ".jpeg")
+
+
+def _original_image(src_dir: Path, rel: Path):
+    """Original texture for a converted image: loose file in the source, else the same-stem entry in scene.pkg
+    (port of Tk PreviewWindow._extract_original_image)."""
+    from PIL import Image
+    for ext in _IMG_EXT:
+        cand = src_dir / rel.with_suffix(ext)
+        if cand.is_file():
+            return Image.open(cand)
+    pkg = src_dir / "scene.pkg"
+    if not pkg.is_file():
+        return None
+    import we_tex
+    import we_unpack
+    b = pkg.read_bytes()
+    _magic, p = we_unpack.read_str(b, 0)
+    count = struct.unpack_from("<I", b, p)[0]
+    p += 4
+    entries = []
+    for _ in range(count):
+        name, p = we_unpack.read_str(b, p)
+        off, size = struct.unpack_from("<II", b, p)
+        p += 8
+        entries.append((name, off, size))
+    want = rel.with_suffix("").as_posix().lower()
+    seq = re.match(r"(.*)_(\d{4})$", want)          # converted image-sequence frame: name_0001 comes from name.tex, frame 1
+    for name, off, size in entries:   # data starts after the header, offsets are relative to it
+        if Path(name).suffix.lower() not in (".tex",) + _IMG_EXT:
+            continue
+        stem, frame = Path(name).with_suffix("").as_posix().lower(), None
+        if stem != want:
+            if not (seq and stem == seq.group(1) and name.lower().endswith(".tex")):
+                continue
+            frame = int(seq.group(2))
+        payload = b[p + off:p + off + size]
+        if name.lower().endswith(".tex"):
+            t = we_tex.parse(payload)
+            return we_tex.decode(t, frame, 0) if frame is not None else we_tex.decode(t)
+        return Image.open(io.BytesIO(payload))
+    return None
+
+
+def build_preview(src: str, out_root: str, **convert_kw) -> dict[str, tuple[str, str]]:
+    """Convert src into out_root (a temp folder) with the chosen options, then pair the 12 largest result
+    images with their originals. Returns {relative name: (original png, converted image)}. Worker thread only."""
+    import we_convert
+    out = Path(we_convert.convert(src, out_root=out_root, **convert_kw))
+    src_dir = Path(src)
+    orig_dir = Path(out_root) / "_original"
+    imgs = [f for f in out.rglob("*") if f.suffix.lower() in _IMG_EXT and f.parent != out]
+    imgs = sorted(imgs, key=lambda f: f.stat().st_size, reverse=True)[:12]
+    pairs: dict[str, tuple[str, str]] = {}
+    for f in imgs:
+        rel = f.relative_to(out)
+        orig_path = ""
+        try:
+            im = _original_image(src_dir, rel)
+            if im is not None:
+                dst = orig_dir / rel.with_suffix(".png")
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                im.convert("RGBA").save(dst)
+                orig_path = str(dst)
+        except Exception:
+            pass   # the converted side still shows; original says "not available"
+        pairs[rel.as_posix()] = (orig_path, str(f))
+    return pairs
 
 
 class _PanLabel(QLabel):
@@ -62,6 +136,7 @@ class PreviewWindow(QMainWindow):
         item: Optional[dict[str, Any]] = None,
         textures: Optional[dict[str, tuple[str, str]]] = None,
         parent: Optional[QWidget] = None,
+        temp_dir: Optional[str] = None,
     ) -> None:
         super().__init__(parent)
         self.main_app = main_app
@@ -70,6 +145,8 @@ class PreviewWindow(QMainWindow):
         self._zoom_1to1 = False
         self._bg_layer: Optional[QWidget] = None
         self._chrome_applied = False
+        self._temp_dir = temp_dir       # removed on close
+        self._headings: dict[QLabel, tuple[QLabel, str]] = {}
 
         title = self.item.get("title") or "Wallpaper"
         self.setWindowTitle(f"Preview: {title}")
@@ -83,6 +160,12 @@ class PreviewWindow(QMainWindow):
         if not self._chrome_applied:
             self._chrome_applied = True
             apply_window_chrome(self)
+
+    def closeEvent(self, event) -> None:
+        if self._temp_dir:
+            shutil.rmtree(self._temp_dir, ignore_errors=True)
+            self._temp_dir = None
+        super().closeEvent(event)
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -163,6 +246,7 @@ class PreviewWindow(QMainWindow):
         pan = _PanLabel(sa)
         sa.setWidget(pan)
         lay.addWidget(sa, 1)
+        self._headings[pan] = (lbl, heading)
         return box, sa, pan
 
     def _build_non_scene_view(self, page: QWidget) -> None:
@@ -201,9 +285,14 @@ class PreviewWindow(QMainWindow):
         self._set_pixmap(self.conv_lbl, pair[1])
 
     def _set_pixmap(self, lbl: _PanLabel, path: str) -> None:
+        head, base = self._headings.get(lbl, (None, ""))
+        if head is not None:
+            head.setText(base)
         if path and Path(path).is_file():
             pm = QPixmap(path)
             if not pm.isNull():
+                if head is not None:
+                    head.setText(f"{base}  ·  {pm.width()} x {pm.height()}, {Path(path).stat().st_size / 1048576:.2f} MB")
                 if not self._zoom_1to1:
                     pm = pm.scaled(380, 380, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
                 lbl.setPixmap(pm)

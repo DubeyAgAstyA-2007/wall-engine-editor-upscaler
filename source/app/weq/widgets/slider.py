@@ -138,6 +138,9 @@ class GradientSlider(QWidget):
             self.released.emit(self._value)
 
     def wheelEvent(self, ev):
+        if not self.hasFocus():     # not clicked yet: let the page scroll instead
+            ev.ignore()
+            return
         self._nudge(self._step if ev.angleDelta().y() > 0 else -self._step)
         ev.accept()
 
