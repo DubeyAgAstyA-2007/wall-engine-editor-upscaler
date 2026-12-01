@@ -21,6 +21,7 @@ import we_convert
 import we_settings
 from weq.log import log as wlog
 from weq.queue_model import _folder_mb
+from weq.widgets.glow_delegate import GlowItemDelegate
 from weq.widgets.simple import apply_window_chrome, attach_background, make_button
 from weq.workers import run_in_pool
 
@@ -85,6 +86,7 @@ class ConvertedWindow(QMainWindow):
         self.status.setWordWrap(True)
         root.addWidget(self.status)
         self.list = QListWidget(page)
+        self.list.setItemDelegate(GlowItemDelegate(self.list))
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.list.itemSelectionChanged.connect(self._sync)
         root.addWidget(self.list, 1)

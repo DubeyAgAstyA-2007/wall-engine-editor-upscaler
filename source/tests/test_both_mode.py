@@ -22,10 +22,13 @@ assert w.size_cb.currentText() == "No limit" and w.mb_edit.text() == "", (w.size
 w.res_cb.setCurrentText("1920 x 1080")
 w.mode_both_btn.click(); app.processEvents()                       # res -> both keeps the resolution
 assert w._mode == "both" and w.res_cb.currentText() == "1920 x 1080"
-assert w.res_cb.isVisible() and w.size_cb.isVisible() and not w.upscale_box.isVisible() and w.tex_box.isVisible()
+assert w.res_cb.isVisible() and w.size_cb.isVisible() and w.upscale_box.isVisible() and w.tex_box.isVisible()
 w.size_cb.setCurrentText("Custom..."); w.mb_edit.setText("300"); app.processEvents()
 res, size = w._choose_options()
 assert res and size, (res, size)
 w.mode_size_btn.click(); app.processEvents()                       # both -> size clears the resolution only
 assert w.res_cb.currentText() == "Original (no resize)" and w.mb_edit.text() == "300"
 print("OK both mode")
+w.mode_size_btn.click(); app.processEvents()
+assert not w.upscale_box.isVisible()                               # size has no AI upscaling
+print("OK upscale box")

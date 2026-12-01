@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 import we_settings
+from weq.widgets.glow_delegate import GlowItemDelegate
 from weq.widgets.simple import (
     LogPanel,
     apply_window_chrome,
@@ -193,6 +194,7 @@ class LibraryWindow(QMainWindow):
         # IconMode grid
         self.model = QStandardItemModel(self)
         self.list_view = QListView(page)
+        self.list_view.setItemDelegate(GlowItemDelegate(self.list_view))
         self.list_view.setModel(self.model)
         self.list_view.setViewMode(QListView.ViewMode.IconMode)
         self.list_view.setResizeMode(QListView.ResizeMode.Adjust)

@@ -505,7 +505,7 @@ class MainWindow(QMainWindow):
         tex_lay.addWidget(self.tex_details_lbl)
         o_lay.addWidget(self.tex_box)
 
-        # AI Upscaling section (resolution mode only)
+        # AI Upscaling section (resolution and both modes)
         self.upscale_box = QWidget(self.opts_card)
         up_box_lay = QVBoxLayout(self.upscale_box)
         up_box_lay.setContentsMargins(0, 0, 0, 0)
@@ -680,6 +680,7 @@ class MainWindow(QMainWindow):
             self.res_cb.setCurrentText("Original (no resize)")
             self.w_edit.clear()
             self.h_edit.clear()
+            self.upscale_cb.setChecked(False)
         elif mode == "res" and self._mode in ("size", "both"):
             self.size_cb.setCurrentText("No limit")
             self.mb_edit.clear()
@@ -703,7 +704,7 @@ class MainWindow(QMainWindow):
         self.rs_grid.setColumnStretch(0, 1 if show_res else 0)
         self.rs_grid.setColumnStretch(1, 1 if show_size else 0)
 
-        self.upscale_box.setVisible(self._mode == "res")
+        self.upscale_box.setVisible(show_res)
         self.tex_box.setVisible(show_size)
 
         for btn, active in (
@@ -786,7 +787,8 @@ class MainWindow(QMainWindow):
         elif self._mode == "both":
             self.opts_hint_lbl.setText(
                 "Shrinks as much as needed to fit the size limit but never goes below the chosen resolution. "
-                "If the limit cannot be reached it stops at that resolution and tells you."
+                "If the limit cannot be reached it stops at that resolution and tells you. "
+                "AI upscaling can first enlarge small pictures up to the chosen resolution."
             )
         else:
             size_txt = f"max {s_val} MB" if s_val else "no size limit"
@@ -1036,11 +1038,11 @@ class MainWindow(QMainWindow):
         options = {
             "size": res,
             "target_mb": size_mb,
-            "model": we_settings.get("upscaleImageModel", "") if self._mode == "res" else "",
+            "model": we_settings.get("upscaleImageModel", "") if self._mode in ("res", "both") else "",
             "out_root": os.environ.get("WE_OUT_ROOT") or None,
             "delete_original": self.delete_orig_cb.isChecked(),
             "tex_copy": self._tex_copy(),
-            "no_upscale": self._mode in ("size", "both"),
+            "no_upscale": self._mode == "size",
             "floor": self._mode == "both",
         }
         self.queue_model.set_busy(True)
@@ -1133,7 +1135,7 @@ class MainWindow(QMainWindow):
         cancel = threading.Event()
         up = (
             build_upscaler_arg(we_settings.get("upscaleImageModel", ""), cancel, lambda info: False)
-            if self._mode == "res" and self.upscale_cb.isChecked()
+            if self._mode in ("res", "both") and self.upscale_cb.isChecked()
             else None
         )
 
@@ -1169,7 +1171,7 @@ class MainWindow(QMainWindow):
             if "floor" in target_params or has_target_varkw:
                 preview_kw["floor"] = self._mode == "both"
             if "no_upscale" in target_params or has_target_varkw:
-                preview_kw["no_upscale"] = self._mode in ("size", "both")
+                preview_kw["no_upscale"] = self._mode == "size"
         except Exception:
             pass
         job = functools.partial(build_preview, str(item["path"]), tmp, **preview_kw)
