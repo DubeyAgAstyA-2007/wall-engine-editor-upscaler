@@ -537,7 +537,7 @@ def convert(src, out_root=None, size=None, log=print, target_mb=None, progress=N
             Q["floor"] = bool(floor)
             for idx, (q, sc) in enumerate(ladder, 1):
                 if stage: shutil.rmtree(stage, ignore_errors=True)
-                Q.update(q=q, scale=sc)
+                Q.update(q=q, scale=1.0 if floor else sc)
                 attempt_note = f" (attempt {idx})" if target_mb and len(ladder) > 1 else ""
                 stage, final = _convert(
                     src, out_root, size, log, progress=progress, attempt_note=attempt_note,
