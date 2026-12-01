@@ -54,7 +54,7 @@ class FolderHowTo(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
         self.toggle = QPushButton("Show me how, with pictures", self)
-        self.toggle.setProperty("variant", "tertiary")
+        self.toggle.setProperty("variant", "secondary")     # a real button, so people notice it
         self.toggle.setCursor(Qt.PointingHandCursor)
         self.toggle.clicked.connect(lambda: self._toggled(not self.scroll.isVisible()))
         lay.addWidget(self.toggle, 0, Qt.AlignLeft)

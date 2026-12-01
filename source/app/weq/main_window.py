@@ -236,21 +236,21 @@ class MainWindow(QMainWindow):
     def _retitle(self, *_a) -> None:
         try:
             from weq import theme as _th
-            txt = _th.tokens().format_label("Wall Engine Editor & Upscaler")
+            txt = _th.tokens().format_label("Wall Engine")
         except Exception:
-            txt = "Wall Engine Editor & Upscaler"
+            txt = "Wall Engine"
         self.title_lbl.setText(txt)
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Wall Engine Editor & Upscaler")
+        self.setWindowTitle("Wall Engine")
         self.setMinimumSize(520, 600)
         self.resize(860, 740)
 
         self._running = False
         self._active_preset = NO_PRESET
         saved_mode = we_settings.get("optsMode", "res")
-        self._mode = saved_mode if saved_mode in ("res", "size") else "res"
+        self._mode = saved_mode if saved_mode in ("res", "size", "both") else "res"
         self._failures: dict[str, list[Any]] = {}
         self._last_output_dir: str = ""
         self._settings_win: Optional[QWidget] = None
@@ -270,6 +270,7 @@ class MainWindow(QMainWindow):
 
         self._build_ui()
         self._wire_signals()
+        we_settings.seed_default_presets()
         self._refresh_preset_chips()
         self._refresh_upscaler_controls()
         self._set_mode(self._mode)
@@ -295,7 +296,7 @@ class MainWindow(QMainWindow):
         # Header
         hdr = QHBoxLayout()
         hdr.setSpacing(8)
-        self.title_lbl = QLabel("Wall Engine Editor & Upscaler", page)
+        self.title_lbl = QLabel("Wall Engine", page)
         self.title_lbl.setObjectName("title")
         self.title_lbl.setWordWrap(True)
         hdr.addWidget(self.title_lbl, 1)
@@ -382,7 +383,15 @@ class MainWindow(QMainWindow):
         self._preset_buttons: list[QPushButton] = []
         o_lay.addWidget(preset_holder)
 
-        # Mode tabs (mutually exclusive: resolution vs size limit)
+        # Mode tabs (mutually exclusive: resolution, size limit, or both)
+        o_lay.addSpacing(8)
+        sep = QFrame(self.opts_card)
+        sep.setFrameShape(QFrame.Shape.HLine)
+        sep.setObjectName("divider")
+        o_lay.addWidget(sep)
+        m_lbl = QLabel("ADJUST BY (pick one)", self.opts_card)
+        m_lbl.setObjectName("caption")
+        o_lay.addWidget(m_lbl)
         mode_holder = QWidget(self.opts_card)
         mode_row = FlowLayout(mode_holder, spacing=6)
         self.mode_res_btn = make_button(
@@ -397,8 +406,15 @@ class MainWindow(QMainWindow):
             size="small",
             parent=mode_holder,
         )
+        self.mode_both_btn = make_button(
+            "Resolution + size",
+            variant="primary" if self._mode == "both" else "secondary",
+            size="small",
+            parent=mode_holder,
+        )
         mode_row.addWidget(self.mode_res_btn)
         mode_row.addWidget(self.mode_size_btn)
+        mode_row.addWidget(self.mode_both_btn)
         o_lay.addWidget(mode_holder)
 
         # Resolution & Size grid
@@ -594,8 +610,9 @@ class MainWindow(QMainWindow):
         if hasattr(self.queue_delegate, "remake_clicked"):
             self.queue_delegate.remake_clicked.connect(self.queue_model.remake)
 
-        self.mode_res_btn.clicked.connect(lambda *_: self._set_mode("res"))
-        self.mode_size_btn.clicked.connect(lambda *_: self._set_mode("size"))
+        self.mode_res_btn.clicked.connect(lambda *_: self._on_mode_clicked("res"))
+        self.mode_size_btn.clicked.connect(lambda *_: self._on_mode_clicked("size"))
+        self.mode_both_btn.clicked.connect(lambda *_: self._on_mode_clicked("both"))
         self.res_cb.currentTextChanged.connect(self._on_res_changed)
         self.size_cb.currentTextChanged.connect(self._on_size_changed)
         self.w_edit.textChanged.connect(lambda *_: self._update_options_hint())
@@ -658,26 +675,42 @@ class MainWindow(QMainWindow):
         self.log_panel.setVisible(vis)
         self.log_toggle_btn.setText("Hide Log" if vis else "Show Log")
 
+    def _on_mode_clicked(self, mode: str) -> None:
+        if mode == "size" and self._mode in ("res", "both"):
+            self.res_cb.setCurrentText("Original (no resize)")
+            self.w_edit.clear()
+            self.h_edit.clear()
+        elif mode == "res" and self._mode in ("size", "both"):
+            self.size_cb.setCurrentText("No limit")
+            self.mb_edit.clear()
+        self._set_mode(mode)
+        self._refresh_upscaler_controls()
+
     def _set_mode(self, mode: str) -> None:
-        self._mode = "size" if mode == "size" else "res"
+        self._mode = mode if mode in ("res", "size", "both") else "res"
         we_settings.set("optsMode", self._mode)
-        is_res = self._mode == "res"
+        show_res = self._mode in ("res", "both")
+        show_size = self._mode in ("size", "both")
 
-        self.res_lbl.setVisible(is_res)
-        self.res_cb.setVisible(is_res)
-        self.custom_res_row.setVisible(is_res and self.res_cb.currentText() == "Custom...")
+        self.res_lbl.setVisible(show_res)
+        self.res_cb.setVisible(show_res)
+        self.custom_res_row.setVisible(show_res and self.res_cb.currentText() == "Custom...")
 
-        self.size_lbl.setVisible(not is_res)
-        self.size_cb.setVisible(not is_res)
-        self.custom_size_row.setVisible((not is_res) and self.size_cb.currentText() == "Custom...")
+        self.size_lbl.setVisible(show_size)
+        self.size_cb.setVisible(show_size)
+        self.custom_size_row.setVisible(show_size and self.size_cb.currentText() == "Custom...")
 
-        self.rs_grid.setColumnStretch(0, 1 if is_res else 0)
-        self.rs_grid.setColumnStretch(1, 0 if is_res else 1)
+        self.rs_grid.setColumnStretch(0, 1 if show_res else 0)
+        self.rs_grid.setColumnStretch(1, 1 if show_size else 0)
 
-        self.upscale_box.setVisible(is_res)
-        self.tex_box.setVisible(not is_res)
+        self.upscale_box.setVisible(self._mode == "res")
+        self.tex_box.setVisible(show_size)
 
-        for btn, active in ((self.mode_res_btn, is_res), (self.mode_size_btn, not is_res)):
+        for btn, active in (
+            (self.mode_res_btn, self._mode == "res"),
+            (self.mode_size_btn, self._mode == "size"),
+            (self.mode_both_btn, self._mode == "both"),
+        ):
             variant = "primary" if active else "secondary"
             if hasattr(btn, "set_variant"):
                 btn.set_variant(variant)
@@ -689,7 +722,7 @@ class MainWindow(QMainWindow):
         self._update_options_hint()
 
     def _tex_copy(self) -> bool:
-        return self._mode == "size" and self.tex_on_rb.isChecked()
+        return self._mode in ("size", "both") and self.tex_on_rb.isChecked()
 
     def _on_tex_copy_toggled(self, checked: bool) -> None:
         we_settings.set("texCopy", bool(checked))
@@ -701,17 +734,18 @@ class MainWindow(QMainWindow):
         self.tex_details_btn.setText("Hide details" if vis else "Details")
 
     def _on_res_changed(self, text: str) -> None:
-        self.custom_res_row.setVisible(self._mode == "res" and text == "Custom...")
+        self.custom_res_row.setVisible(self._mode in ("res", "both") and text == "Custom...")
         self._update_options_hint()
 
     def _on_size_changed(self, text: str) -> None:
-        self.custom_size_row.setVisible(self._mode == "size" and text == "Custom...")
+        self.custom_size_row.setVisible(self._mode in ("size", "both") and text == "Custom...")
         self._update_options_hint()
 
     def _choose_options(self) -> tuple[Optional[tuple[int, int]], Optional[float]]:
-        if self._mode == "res":
-            r_val = RES.get(self.res_cb.currentText())
-            if r_val == "custom":
+        r_val: Optional[tuple[int, int]] = None
+        if self._mode in ("res", "both"):
+            raw_r = RES.get(self.res_cb.currentText())
+            if raw_r == "custom":
                 try:
                     w = int(self.w_edit.text().strip())
                     h = int(self.h_edit.text().strip())
@@ -720,18 +754,24 @@ class MainWindow(QMainWindow):
                 if w <= 0 or h <= 0 or w > 16384 or h > 16384:
                     raise ValueError("Resolution out of range")
                 r_val = (w, h)
-            return r_val, None
+            else:
+                r_val = raw_r
 
-        s_val = SIZE.get(self.size_cb.currentText())
-        if s_val == "custom":
-            try:
-                mb = float(self.mb_edit.text().strip())
-            except ValueError as exc:
-                raise ValueError("Invalid custom size") from exc
-            if not 1 <= mb <= 10000:   # also rejects nan
-                raise ValueError("Size out of range")
-            s_val = mb
-        return None, s_val
+        s_val: Optional[float] = None
+        if self._mode in ("size", "both"):
+            raw_s = SIZE.get(self.size_cb.currentText())
+            if raw_s == "custom":
+                try:
+                    mb = float(self.mb_edit.text().strip())
+                except ValueError as exc:
+                    raise ValueError("Invalid custom size") from exc
+                if not 1 <= mb <= 10000:   # also rejects nan
+                    raise ValueError("Size out of range")
+                s_val = mb
+            else:
+                s_val = raw_s
+
+        return r_val, s_val
 
     def _update_options_hint(self) -> None:
         try:
@@ -743,6 +783,11 @@ class MainWindow(QMainWindow):
             res_txt = f"{r_val[0]} x {r_val[1]}" if r_val else "Original size"
             up_txt = "AI upscaling ON" if self.upscale_cb.isChecked() else "AI upscaling OFF"
             self.opts_hint_lbl.setText(f"{res_txt} • {up_txt}")
+        elif self._mode == "both":
+            self.opts_hint_lbl.setText(
+                "Shrinks as much as needed to fit the size limit but never goes below the chosen resolution. "
+                "If the limit cannot be reached it stops at that resolution and tells you."
+            )
         else:
             size_txt = f"max {s_val} MB" if s_val else "no size limit"
             tex_txt = ".tex copies counted" if self._tex_copy() else "converted files only"
@@ -779,21 +824,25 @@ class MainWindow(QMainWindow):
             p = we_settings.get_presets().get(name, {})
             if p:
                 raw_mode = p.get("mode")
-                if raw_mode in ("res", "size"):
+                has_res = bool(p.get("res") and p.get("res") != "Original (no resize)")
+                has_size = bool(p.get("size") and p.get("size") != "No limit")
+                if raw_mode in ("res", "size", "both"):
                     target_mode = raw_mode
-                elif p.get("res") and p.get("res") != "Original (no resize)":
+                elif has_res and has_size:
+                    target_mode = "both"
+                elif has_res:
                     target_mode = "res"
-                elif p.get("size") and p.get("size") != "No limit":
+                elif has_size:
                     target_mode = "size"
                 else:
                     target_mode = "res"
 
-                if target_mode == "res":
+                if target_mode in ("res", "both"):
                     if p.get("res") in RES:
                         self.res_cb.setCurrentText(p["res"])
                     self.w_edit.setText(str(p.get("w", "")))
                     self.h_edit.setText(str(p.get("h", "")))
-                else:
+                if target_mode in ("size", "both"):
                     if p.get("size") in SIZE:
                         self.size_cb.setCurrentText(p["size"])
                     self.mb_edit.setText(str(p.get("mb", "")))
@@ -815,15 +864,16 @@ class MainWindow(QMainWindow):
         name, ok = QInputDialog.getText(self, "Save preset", "Preset name (1-40 chars):", text=f"Preset {n}")
         if not ok:
             return
-        is_res = self._mode == "res"
+        has_res = self._mode in ("res", "both")
+        has_size = self._mode in ("size", "both")
         try:
             name = we_settings.save_preset(name, {
                 "mode": self._mode,
-                "res": self.res_cb.currentText() if is_res else "Original (no resize)",
-                "w": self.w_edit.text().strip() if is_res else "",
-                "h": self.h_edit.text().strip() if is_res else "",
-                "size": "No limit" if is_res else self.size_cb.currentText(),
-                "mb": "" if is_res else self.mb_edit.text().strip(),
+                "res": self.res_cb.currentText() if has_res else "Original (no resize)",
+                "w": self.w_edit.text().strip() if has_res else "",
+                "h": self.h_edit.text().strip() if has_res else "",
+                "size": self.size_cb.currentText() if has_size else "No limit",
+                "mb": self.mb_edit.text().strip() if has_size else "",
                 "model": we_settings.get("upscaleImageModel", ""),
                 "shape": we_settings.get("upscaleShapeMode", "cover"),
                 "gpu": we_settings.get("upscaleDevice", "auto"),
@@ -990,7 +1040,8 @@ class MainWindow(QMainWindow):
             "out_root": os.environ.get("WE_OUT_ROOT") or None,
             "delete_original": self.delete_orig_cb.isChecked(),
             "tex_copy": self._tex_copy(),
-            "no_upscale": self._mode == "size",
+            "no_upscale": self._mode in ("size", "both"),
+            "floor": self._mode == "both",
         }
         self.queue_model.set_busy(True)
         self.convert_runner.start(items, options)
@@ -1099,8 +1150,29 @@ class MainWindow(QMainWindow):
             from weq.workers import explain_error  # type: ignore
             self._append_log(f"Preview FAILED: {explain_error(err)}")
 
-        job = functools.partial(build_preview, str(item["path"]), tmp, size=res, target_mb=size_mb,
-                                upscaler=up, tex_copy=self._tex_copy(), log=lambda m: None)
+        preview_kw: dict[str, Any] = {
+            "size": res,
+            "target_mb": size_mb,
+            "upscaler": up,
+            "tex_copy": self._tex_copy(),
+            "log": lambda m: None,
+        }
+        try:
+            import inspect
+            bp_params = inspect.signature(build_preview).parameters
+            has_varkw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in bp_params.values())
+            target_params = bp_params
+            if has_varkw:
+                import we_convert  # type: ignore
+                target_params = inspect.signature(we_convert.convert).parameters
+            has_target_varkw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in target_params.values())
+            if "floor" in target_params or has_target_varkw:
+                preview_kw["floor"] = self._mode == "both"
+            if "no_upscale" in target_params or has_target_varkw:
+                preview_kw["no_upscale"] = self._mode in ("size", "both")
+        except Exception:
+            pass
+        job = functools.partial(build_preview, str(item["path"]), tmp, **preview_kw)
         run_in_pool(job, on_done=done, on_error=failed)
 
     def open_library_window(self) -> None:

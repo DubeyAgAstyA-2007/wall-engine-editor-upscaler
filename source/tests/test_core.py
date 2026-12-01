@@ -234,7 +234,7 @@ calls = []
 stalls = []
 
 
-def fake_convert(path, out_root=None, size=None, target_mb=None, log=print, progress=None, upscaler=False, report=None, wide_fill=None, tex_copy=False):
+def fake_convert(path, out_root=None, size=None, target_mb=None, log=print, progress=None, upscaler=False, report=None, wide_fill=None, tex_copy=False, floor=False):
     calls.append(path)
     for k in range(3):
         progress(k + 1, 3, "step")

@@ -326,7 +326,8 @@ class ConvertRunner(QObject):
                           + (f", {target_mb} MB limit" if target_mb else ", no size limit")
                           + (f", AI upscaling {up.get('image_model')}" if isinstance(up, dict) else ", AI upscaling off"))
                     kw = dict(out_root=out_root, size=size, target_mb=target_mb, log=p_log, progress=p_prog,
-                              report=report, wide_fill=wf, tex_copy=bool(opt.get("tex_copy")))
+                              report=report, wide_fill=wf, tex_copy=bool(opt.get("tex_copy")),
+                              floor=bool(opt.get("floor")))
                     try:
                         out = we_convert.convert(it["path"], upscaler=up, **kw)
                     except we_convert.FileLockedError as fle:

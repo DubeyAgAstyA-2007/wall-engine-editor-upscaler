@@ -269,12 +269,30 @@ def are_settings_valid() -> bool:
     return validate_we_dir(load().get("weDir"))[0]
 
 
-PRESET_KEYS = ("res", "w", "h", "size", "mb", "model", "shape", "gpu")
+PRESET_KEYS = ("mode", "res", "w", "h", "size", "mb", "model", "shape", "gpu")
 
 
 def get_presets() -> dict:
     p = load().get("presets")
     return p if isinstance(p, dict) else {}
+
+
+DEFAULT_PRESETS = {
+    "1080p": {"mode": "res", "res": "1920 x 1080"},
+    "1440p": {"mode": "res", "res": "2560 x 1440"},
+    "Ultrawide 1440p": {"mode": "res", "res": "Custom...", "w": "3440", "h": "1440"},
+}
+
+
+def seed_default_presets() -> None:
+    """Add the starter presets once. They are ordinary presets, so deleting one sticks (the flag stops re-adding)."""
+    if load().get("defaultPresetsSeeded"):
+        return
+    presets = get_presets()
+    for name, v in DEFAULT_PRESETS.items():
+        presets.setdefault(name, {k: v.get(k) for k in PRESET_KEYS})
+    set("presets", presets)
+    set("defaultPresetsSeeded", True)
 
 
 def save_preset(name: str, values: dict) -> str:
