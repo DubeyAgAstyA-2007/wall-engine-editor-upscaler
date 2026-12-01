@@ -122,7 +122,7 @@ No experience with this code is needed. Follow these steps in order.
 
 1. **Install the tools:** [Python 3.11](https://www.python.org/downloads/) and [Git](https://git-scm.com/downloads). Both have normal installers.
 2. **Get the code:** click **Fork** on GitHub, then clone *your* fork (the commands under [Run from source](#run-from-source)).
-3. **Start the app:** `python -m weq.app` (from `sourcepp`). If a window opens, your setup works.
+3. **Start the app:** `python -m weq.app` (from `source\app`). If a window opens, your setup works.
 4. **Find something small:** open an issue labelled [`good first issue`](../../labels/good%20first%20issue), or fix a typo or a dead link in [`models.json`](models.json).
 5. **Know where things live:**
    - the look and the screens are in `source/app/weq/`
@@ -132,7 +132,7 @@ No experience with this code is needed. Follow these steps in order.
 7. **Run the tests** before you commit. In PowerShell, from the repo folder:
    ```powershell
    $env:QT_QPA_PLATFORM = "offscreen"
-   Get-ChildItem source	ests	est_*.py | ForEach-Object { python $_.FullName }
+   Get-ChildItem source\tests\test_*.py | ForEach-Object { python $_.FullName }
    ```
    Each file should end with `OK` or `PASS`. Tests never download anything and never touch your real wallpapers.
 8. **Open a pull request** and fill in the short template. Small pull requests get reviewed fastest.

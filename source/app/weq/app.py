@@ -40,7 +40,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     if os.environ.get("WE_SKIP_FIRST_RUN") != "1":
         settings = we_settings.load()
         we_dir = settings.get("weDir") or ""
-        if not we_dir or not Path(we_dir).is_dir():
+        if not we_dir or not Path(we_dir).is_dir() or not settings.get("tutorialDone"):
             dlg = FirstRunDialog(current_we_path=we_dir)
             if dlg.exec() != QDialog.DialogCode.Accepted:
                 return 0

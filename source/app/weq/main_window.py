@@ -1,8 +1,12 @@
-"""Home screen (MainWindow) for the PySide6 Wallpaper Editable UI."""
+"""Home screen (MainWindow) for the PySide6 Wall Engine UI."""
 
 from __future__ import annotations
 
+import functools
 import os
+import shutil
+import tempfile
+import threading
 from pathlib import Path
 from typing import Any, Optional
 
@@ -15,6 +19,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QCheckBox,
     QComboBox,
     QFileDialog,
@@ -28,6 +33,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QRadioButton,
     QScrollArea,
     QStyledItemDelegate,
     QVBoxLayout,
@@ -225,7 +231,7 @@ def _create_convert_runner(parent: QObject):
 
 
 class MainWindow(QMainWindow):
-    """Main Wallpaper Editable window."""
+    """Main Wall Engine window."""
 
     def _retitle(self, *_a) -> None:
         try:
@@ -243,10 +249,13 @@ class MainWindow(QMainWindow):
 
         self._running = False
         self._active_preset = NO_PRESET
+        saved_mode = we_settings.get("optsMode", "res")
+        self._mode = saved_mode if saved_mode in ("res", "size") else "res"
         self._failures: dict[str, list[Any]] = {}
         self._last_output_dir: str = ""
         self._settings_win: Optional[QWidget] = None
         self._library_win: Optional[QWidget] = None
+        self._converted_win: Optional[QWidget] = None
         self._preview_win: Optional[QWidget] = None
         self._failures_win: Optional[UpscaleFailuresWindow] = None
 
@@ -263,7 +272,7 @@ class MainWindow(QMainWindow):
         self._wire_signals()
         self._refresh_preset_chips()
         self._refresh_upscaler_controls()
-        self._update_options_hint()
+        self._set_mode(self._mode)
         self._refresh_queue_ui()
 
         QShortcut(QKeySequence(Qt.Key.Key_Delete), self, self._on_delete_key)
@@ -300,6 +309,10 @@ class MainWindow(QMainWindow):
         self.library_btn = make_button("Library", variant="secondary", parent=page)
         self.library_btn.setToolTip("Browse your wallpaper app library. (Ctrl+O)")
         hdr.addWidget(self.library_btn)
+
+        self.converted_btn = make_button("Converted", variant="secondary", parent=page)
+        self.converted_btn.setToolTip("See every wallpaper you converted, and delete them.")
+        hdr.addWidget(self.converted_btn)
 
         self.settings_btn = make_button("Settings", variant="secondary", parent=page)
         self.settings_btn.setToolTip("Open settings. (Ctrl+,)")
@@ -369,26 +382,45 @@ class MainWindow(QMainWindow):
         self._preset_buttons: list[QPushButton] = []
         o_lay.addWidget(preset_holder)
 
-        # Resolution & Size grid
-        rs_grid = QGridLayout()
-        rs_grid.setSpacing(8)
-        res_lbl = QLabel("Resolution", self.opts_card)
-        res_lbl.setObjectName("caption")
-        res_lbl.setToolTip("Resolution shrinks textures to just cover that screen.")
-        rs_grid.addWidget(res_lbl, 0, 0)
+        # Mode tabs (mutually exclusive: resolution vs size limit)
+        mode_holder = QWidget(self.opts_card)
+        mode_row = FlowLayout(mode_holder, spacing=6)
+        self.mode_res_btn = make_button(
+            "Adjust resolution",
+            variant="primary" if self._mode == "res" else "secondary",
+            size="small",
+            parent=mode_holder,
+        )
+        self.mode_size_btn = make_button(
+            "Adjust size",
+            variant="primary" if self._mode == "size" else "secondary",
+            size="small",
+            parent=mode_holder,
+        )
+        mode_row.addWidget(self.mode_res_btn)
+        mode_row.addWidget(self.mode_size_btn)
+        o_lay.addWidget(mode_holder)
 
-        size_lbl = QLabel("Size limit (whole folder)", self.opts_card)
-        size_lbl.setObjectName("caption")
-        size_lbl.setToolTip("Size limit lowers quality/scale until the folder fits.")
-        rs_grid.addWidget(size_lbl, 0, 1)
+        # Resolution & Size grid
+        self.rs_grid = QGridLayout()
+        self.rs_grid.setSpacing(8)
+        self.res_lbl = QLabel("Resolution", self.opts_card)
+        self.res_lbl.setObjectName("caption")
+        self.res_lbl.setToolTip("Resolution shrinks textures to just cover that screen.")
+        self.rs_grid.addWidget(self.res_lbl, 0, 0)
+
+        self.size_lbl = QLabel("Size limit (whole folder)", self.opts_card)
+        self.size_lbl.setObjectName("caption")
+        self.size_lbl.setToolTip("Size limit lowers quality/scale until the folder fits.")
+        self.rs_grid.addWidget(self.size_lbl, 0, 1)
 
         self.res_cb = QComboBox(self.opts_card)
         self.res_cb.addItems(list(RES.keys()))
-        rs_grid.addWidget(self.res_cb, 1, 0)
+        self.rs_grid.addWidget(self.res_cb, 1, 0)
 
         self.size_cb = QComboBox(self.opts_card)
         self.size_cb.addItems(list(SIZE.keys()))
-        rs_grid.addWidget(self.size_cb, 1, 1)
+        self.rs_grid.addWidget(self.size_cb, 1, 1)
 
         self.custom_res_row = QWidget(self.opts_card)
         cr_lay = QHBoxLayout(self.custom_res_row)
@@ -401,7 +433,7 @@ class MainWindow(QMainWindow):
         cr_lay.addWidget(self.x_lbl)
         cr_lay.addWidget(self.h_edit, 1)
         self.custom_res_row.setVisible(False)
-        rs_grid.addWidget(self.custom_res_row, 2, 0)
+        self.rs_grid.addWidget(self.custom_res_row, 2, 0)
 
         self.custom_size_row = QWidget(self.opts_card)
         cs_lay = QHBoxLayout(self.custom_size_row)
@@ -412,46 +444,89 @@ class MainWindow(QMainWindow):
         cs_lay.addWidget(self.mb_edit, 1)
         cs_lay.addWidget(self.mb_lbl)
         self.custom_size_row.setVisible(False)
-        rs_grid.addWidget(self.custom_size_row, 2, 1)
-        o_lay.addLayout(rs_grid)
+        self.rs_grid.addWidget(self.custom_size_row, 2, 1)
+        o_lay.addLayout(self.rs_grid)
 
         self.opts_hint_lbl = QLabel("", self.opts_card)
         self.opts_hint_lbl.setObjectName("secondary")
         self.opts_hint_lbl.setWordWrap(True)
         o_lay.addWidget(self.opts_hint_lbl)
 
-        # AI Upscaling section
-        up_hdr = QLabel("AI UPSCALING", self.opts_card)
-        up_hdr.setObjectName("caption")
-        o_lay.addWidget(up_hdr)
+        # Size mode .tex copy options
+        self.tex_box = QWidget(self.opts_card)
+        tex_lay = QVBoxLayout(self.tex_box)
+        tex_lay.setContentsMargins(0, 0, 0, 0)
+        tex_lay.setSpacing(4)
+        self.tex_group = QButtonGroup(self.tex_box)
+        self.tex_on_rb = QRadioButton("Count the editor's .tex copies (recommended)", self.tex_box)
+        self.tex_off_rb = QRadioButton("Count only converted files", self.tex_box)
+        self.tex_group.addButton(self.tex_on_rb)
+        self.tex_group.addButton(self.tex_off_rb)
+        tex_copy = bool(we_settings.get("texCopy", True))
+        self.tex_on_rb.setChecked(tex_copy)
+        self.tex_off_rb.setChecked(not tex_copy)
+        tex_lay.addWidget(self.tex_on_rb)
+        tex_lay.addWidget(self.tex_off_rb)
 
-        self.upscale_cb = QCheckBox("Use AI upscaling", self.opts_card)
+        tex_det_row = QHBoxLayout()
+        tex_det_row.setContentsMargins(0, 0, 0, 0)
+        self.tex_details_btn = make_button("Details", variant="tertiary", size="small", parent=self.tex_box)
+        tex_det_row.addWidget(self.tex_details_btn)
+        tex_det_row.addStretch(1)
+        tex_lay.addLayout(tex_det_row)
+
+        self.tex_details_lbl = QLabel(
+            "Count the editor's .tex copies: when you apply a wallpaper, Wallpaper Engine's editor "
+            "builds a .tex copy of every picture next to our PNG. This option leaves room for those "
+            "copies, so the folder stays near your limit after apply (an estimate). Count only "
+            "converted files: the limit matches the folder right after conversion, but the folder "
+            "grows when the editor adds its .tex files.",
+            self.tex_box,
+        )
+        self.tex_details_lbl.setObjectName("secondary")
+        self.tex_details_lbl.setWordWrap(True)
+        self.tex_details_lbl.setVisible(False)
+        tex_lay.addWidget(self.tex_details_lbl)
+        o_lay.addWidget(self.tex_box)
+
+        # AI Upscaling section (resolution mode only)
+        self.upscale_box = QWidget(self.opts_card)
+        up_box_lay = QVBoxLayout(self.upscale_box)
+        up_box_lay.setContentsMargins(0, 0, 0, 0)
+        up_box_lay.setSpacing(6)
+
+        up_hdr = QLabel("AI UPSCALING", self.upscale_box)
+        up_hdr.setObjectName("caption")
+        up_box_lay.addWidget(up_hdr)
+
+        self.upscale_cb = QCheckBox("Use AI upscaling", self.upscale_box)
         self.upscale_cb.setChecked(bool(we_settings.get("upscaleEnabled", False)))
-        o_lay.addWidget(self.upscale_cb)
+        up_box_lay.addWidget(self.upscale_cb)
 
         up_row = QHBoxLayout()
         up_row.setSpacing(8)
-        m_lbl = QLabel("Model:", self.opts_card)
+        m_lbl = QLabel("Model:", self.upscale_box)
         m_lbl.setObjectName("caption")
         up_row.addWidget(m_lbl)
-        self.model_cb = QComboBox(self.opts_card)
+        self.model_cb = QComboBox(self.upscale_box)
         up_row.addWidget(self.model_cb, 1)
 
-        g_lbl = QLabel("Run on:", self.opts_card)
+        g_lbl = QLabel("Run on:", self.upscale_box)
         g_lbl.setObjectName("caption")
         up_row.addWidget(g_lbl)
-        self.gpu_cb = QComboBox(self.opts_card)
+        self.gpu_cb = QComboBox(self.upscale_box)
         up_row.addWidget(self.gpu_cb, 1)
-        o_lay.addLayout(up_row)
+        up_box_lay.addLayout(up_row)
 
         up_status_row = QHBoxLayout()
-        self.upscale_status_lbl = QLabel("", self.opts_card)
+        self.upscale_status_lbl = QLabel("", self.upscale_box)
         self.upscale_status_lbl.setObjectName("secondary")
         self.upscale_status_lbl.setWordWrap(True)
         up_status_row.addWidget(self.upscale_status_lbl, 1)
-        self.get_models_btn = make_button("Get models", variant="tertiary", size="small", parent=self.opts_card)
+        self.get_models_btn = make_button("Get models", variant="tertiary", size="small", parent=self.upscale_box)
         up_status_row.addWidget(self.get_models_btn)
-        o_lay.addLayout(up_status_row)
+        up_box_lay.addLayout(up_status_row)
+        o_lay.addWidget(self.upscale_box)
 
         # After conversion
         after_hdr = QLabel("AFTER CONVERSION", self.opts_card)
@@ -505,6 +580,7 @@ class MainWindow(QMainWindow):
     def _wire_signals(self) -> None:
         self.library_btn.clicked.connect(self.open_library_window)
         self.settings_btn.clicked.connect(lambda: self.open_settings_window())
+        self.converted_btn.clicked.connect(self.open_converted_window)
         self.drop_zone.browse_clicked.connect(self.browse)
         self.drop_zone.dropped.connect(self._on_paths_dropped)
 
@@ -518,11 +594,15 @@ class MainWindow(QMainWindow):
         if hasattr(self.queue_delegate, "remake_clicked"):
             self.queue_delegate.remake_clicked.connect(self.queue_model.remake)
 
+        self.mode_res_btn.clicked.connect(lambda *_: self._set_mode("res"))
+        self.mode_size_btn.clicked.connect(lambda *_: self._set_mode("size"))
         self.res_cb.currentTextChanged.connect(self._on_res_changed)
         self.size_cb.currentTextChanged.connect(self._on_size_changed)
         self.w_edit.textChanged.connect(lambda *_: self._update_options_hint())
         self.h_edit.textChanged.connect(lambda *_: self._update_options_hint())
         self.mb_edit.textChanged.connect(lambda *_: self._update_options_hint())
+        self.tex_on_rb.toggled.connect(self._on_tex_copy_toggled)
+        self.tex_details_btn.clicked.connect(self._toggle_tex_details)
 
         self.save_preset_btn.clicked.connect(self._save_preset_quick)
         self.upscale_cb.toggled.connect(self._on_upscale_toggled)
@@ -578,25 +658,69 @@ class MainWindow(QMainWindow):
         self.log_panel.setVisible(vis)
         self.log_toggle_btn.setText("Hide Log" if vis else "Show Log")
 
+    def _set_mode(self, mode: str) -> None:
+        self._mode = "size" if mode == "size" else "res"
+        we_settings.set("optsMode", self._mode)
+        is_res = self._mode == "res"
+
+        self.res_lbl.setVisible(is_res)
+        self.res_cb.setVisible(is_res)
+        self.custom_res_row.setVisible(is_res and self.res_cb.currentText() == "Custom...")
+
+        self.size_lbl.setVisible(not is_res)
+        self.size_cb.setVisible(not is_res)
+        self.custom_size_row.setVisible((not is_res) and self.size_cb.currentText() == "Custom...")
+
+        self.rs_grid.setColumnStretch(0, 1 if is_res else 0)
+        self.rs_grid.setColumnStretch(1, 0 if is_res else 1)
+
+        self.upscale_box.setVisible(is_res)
+        self.tex_box.setVisible(not is_res)
+
+        for btn, active in ((self.mode_res_btn, is_res), (self.mode_size_btn, not is_res)):
+            variant = "primary" if active else "secondary"
+            if hasattr(btn, "set_variant"):
+                btn.set_variant(variant)
+            else:
+                btn.setProperty("variant", variant)
+                btn.style().unpolish(btn)
+                btn.style().polish(btn)
+
+        self._update_options_hint()
+
+    def _tex_copy(self) -> bool:
+        return self._mode == "size" and self.tex_on_rb.isChecked()
+
+    def _on_tex_copy_toggled(self, checked: bool) -> None:
+        we_settings.set("texCopy", bool(checked))
+        self._update_options_hint()
+
+    def _toggle_tex_details(self) -> None:
+        vis = not self.tex_details_lbl.isVisible()
+        self.tex_details_lbl.setVisible(vis)
+        self.tex_details_btn.setText("Hide details" if vis else "Details")
+
     def _on_res_changed(self, text: str) -> None:
-        self.custom_res_row.setVisible(text == "Custom...")
+        self.custom_res_row.setVisible(self._mode == "res" and text == "Custom...")
         self._update_options_hint()
 
     def _on_size_changed(self, text: str) -> None:
-        self.custom_size_row.setVisible(text == "Custom...")
+        self.custom_size_row.setVisible(self._mode == "size" and text == "Custom...")
         self._update_options_hint()
 
-    def _choose_options(self) -> tuple[Optional[tuple[int, int]], Optional[int]]:
-        r_val = RES.get(self.res_cb.currentText())
-        if r_val == "custom":
-            try:
-                w = int(self.w_edit.text().strip())
-                h = int(self.h_edit.text().strip())
-            except ValueError as exc:
-                raise ValueError("Invalid custom resolution") from exc
-            if w <= 0 or h <= 0 or w > 16384 or h > 16384:
-                raise ValueError("Resolution out of range")
-            r_val = (w, h)
+    def _choose_options(self) -> tuple[Optional[tuple[int, int]], Optional[float]]:
+        if self._mode == "res":
+            r_val = RES.get(self.res_cb.currentText())
+            if r_val == "custom":
+                try:
+                    w = int(self.w_edit.text().strip())
+                    h = int(self.h_edit.text().strip())
+                except ValueError as exc:
+                    raise ValueError("Invalid custom resolution") from exc
+                if w <= 0 or h <= 0 or w > 16384 or h > 16384:
+                    raise ValueError("Resolution out of range")
+                r_val = (w, h)
+            return r_val, None
 
         s_val = SIZE.get(self.size_cb.currentText())
         if s_val == "custom":
@@ -607,8 +731,7 @@ class MainWindow(QMainWindow):
             if not 1 <= mb <= 10000:   # also rejects nan
                 raise ValueError("Size out of range")
             s_val = mb
-
-        return r_val, s_val
+        return None, s_val
 
     def _update_options_hint(self) -> None:
         try:
@@ -616,10 +739,14 @@ class MainWindow(QMainWindow):
         except ValueError:
             self.opts_hint_lbl.setText("Resolution must be 1-16384 px per side and custom size 1-10000 MB")
             return
-        res_txt = f"{r_val[0]} x {r_val[1]}" if r_val else "Original size"
-        size_txt = f"max {s_val} MB" if s_val else "no size limit"
-        up_txt = "AI upscaling ON" if self.upscale_cb.isChecked() else "AI upscaling OFF"
-        self.opts_hint_lbl.setText(f"{res_txt} • {size_txt} • {up_txt}")
+        if self._mode == "res":
+            res_txt = f"{r_val[0]} x {r_val[1]}" if r_val else "Original size"
+            up_txt = "AI upscaling ON" if self.upscale_cb.isChecked() else "AI upscaling OFF"
+            self.opts_hint_lbl.setText(f"{res_txt} • {up_txt}")
+        else:
+            size_txt = f"max {s_val} MB" if s_val else "no size limit"
+            tex_txt = ".tex copies counted" if self._tex_copy() else "converted files only"
+            self.opts_hint_lbl.setText(f"{size_txt} • {tex_txt}")
 
     def _refresh_preset_chips(self) -> None:
         for btn in self._preset_buttons:
@@ -643,6 +770,7 @@ class MainWindow(QMainWindow):
 
     def _apply_preset(self, name: str) -> None:
         self._active_preset = name
+        target_mode = "res"
         if name == NO_PRESET:
             self.res_cb.setCurrentText("Original (no resize)")
             self.size_cb.setCurrentText("No limit")
@@ -650,13 +778,26 @@ class MainWindow(QMainWindow):
         else:
             p = we_settings.get_presets().get(name, {})
             if p:
-                if p.get("res") in RES:
-                    self.res_cb.setCurrentText(p["res"])
-                self.w_edit.setText(str(p.get("w", "")))
-                self.h_edit.setText(str(p.get("h", "")))
-                if p.get("size") in SIZE:
-                    self.size_cb.setCurrentText(p["size"])
-                self.mb_edit.setText(str(p.get("mb", "")))
+                raw_mode = p.get("mode")
+                if raw_mode in ("res", "size"):
+                    target_mode = raw_mode
+                elif p.get("res") and p.get("res") != "Original (no resize)":
+                    target_mode = "res"
+                elif p.get("size") and p.get("size") != "No limit":
+                    target_mode = "size"
+                else:
+                    target_mode = "res"
+
+                if target_mode == "res":
+                    if p.get("res") in RES:
+                        self.res_cb.setCurrentText(p["res"])
+                    self.w_edit.setText(str(p.get("w", "")))
+                    self.h_edit.setText(str(p.get("h", "")))
+                else:
+                    if p.get("size") in SIZE:
+                        self.size_cb.setCurrentText(p["size"])
+                    self.mb_edit.setText(str(p.get("mb", "")))
+
                 if p.get("model"):
                     we_settings.set("upscaleImageModel", p["model"])
                 if p.get("shape"):
@@ -666,7 +807,7 @@ class MainWindow(QMainWindow):
                 we_settings.set("lastPreset", name)
                 self._refresh_upscaler_controls()
         self._refresh_preset_chips()
-        self._update_options_hint()
+        self._set_mode(target_mode)
         _log(f"Preset applied: {name}")
 
     def _save_preset_quick(self) -> None:
@@ -674,11 +815,15 @@ class MainWindow(QMainWindow):
         name, ok = QInputDialog.getText(self, "Save preset", "Preset name (1-40 chars):", text=f"Preset {n}")
         if not ok:
             return
+        is_res = self._mode == "res"
         try:
             name = we_settings.save_preset(name, {
-                "res": self.res_cb.currentText(), "w": self.w_edit.text().strip(),
-                "h": self.h_edit.text().strip(), "size": self.size_cb.currentText(),
-                "mb": self.mb_edit.text().strip(),
+                "mode": self._mode,
+                "res": self.res_cb.currentText() if is_res else "Original (no resize)",
+                "w": self.w_edit.text().strip() if is_res else "",
+                "h": self.h_edit.text().strip() if is_res else "",
+                "size": "No limit" if is_res else self.size_cb.currentText(),
+                "mb": "" if is_res else self.mb_edit.text().strip(),
                 "model": we_settings.get("upscaleImageModel", ""),
                 "shape": we_settings.get("upscaleShapeMode", "cover"),
                 "gpu": we_settings.get("upscaleDevice", "auto"),
@@ -841,9 +986,11 @@ class MainWindow(QMainWindow):
         options = {
             "size": res,
             "target_mb": size_mb,
-            "model": we_settings.get("upscaleImageModel", ""),
+            "model": we_settings.get("upscaleImageModel", "") if self._mode == "res" else "",
             "out_root": os.environ.get("WE_OUT_ROOT") or None,
             "delete_original": self.delete_orig_cb.isChecked(),
+            "tex_copy": self._tex_copy(),
+            "no_upscale": self._mode == "size",
         }
         self.queue_model.set_busy(True)
         self.convert_runner.start(items, options)
@@ -918,13 +1065,43 @@ class MainWindow(QMainWindow):
         idxs = self.queue_view.selectedIndexes()
         row = idxs[0].row() if idxs else 0
         item = items[row]
-        try:
-            from weq.preview import PreviewWindow  # type: ignore
+        from weq.preview import PreviewWindow, build_preview  # type: ignore
+        from weq.workers import build_upscaler_arg, run_in_pool  # type: ignore
 
+        if str(item.get("type") or "scene").lower() != "scene":
             self._preview_win = PreviewWindow(self, item=item)
             self._preview_win.show()
-        except Exception as exc:
-            self._append_log(f"Preview unavailable: {exc}")
+            return
+        if getattr(self, "_preview_busy", False):
+            return
+        res, size_mb = self._choose_options()
+        tmp = tempfile.mkdtemp(prefix="we_preview_")
+        self._preview_busy = True
+        self.status_lbl.setText(f"Preview: converting {item.get('title', '')}...")
+        self._append_log(f"Preview started: {item.get('title', '')}")
+        cancel = threading.Event()
+        up = (
+            build_upscaler_arg(we_settings.get("upscaleImageModel", ""), cancel, lambda info: False)
+            if self._mode == "res" and self.upscale_cb.isChecked()
+            else None
+        )
+
+        def done(pairs):
+            self._preview_busy = False
+            self.status_lbl.setText("Preview ready.")
+            self._preview_win = PreviewWindow(self, item=item, textures=pairs, temp_dir=tmp)
+            self._preview_win.show()
+
+        def failed(err):
+            self._preview_busy = False
+            shutil.rmtree(tmp, ignore_errors=True)
+            self.status_lbl.setText("Preview failed.")
+            from weq.workers import explain_error  # type: ignore
+            self._append_log(f"Preview FAILED: {explain_error(err)}")
+
+        job = functools.partial(build_preview, str(item["path"]), tmp, size=res, target_mb=size_mb,
+                                upscaler=up, tex_copy=self._tex_copy(), log=lambda m: None)
+        run_in_pool(job, on_done=done, on_error=failed)
 
     def open_library_window(self) -> None:
         try:
@@ -932,10 +1109,29 @@ class MainWindow(QMainWindow):
 
             if self._library_win is None:
                 self._library_win = LibraryWindow(self, on_add=self._on_paths_dropped)
-            self._library_win.show()
-            self._library_win.raise_()
+            self._bring_to_front(self._library_win)
         except Exception as exc:
             self._append_log(f"Library unavailable: {exc}")
+
+    @staticmethod
+    def _bring_to_front(win: QWidget) -> None:
+        """Show a window that may already be open, hidden behind others or minimized, and put it on top."""
+        win.setWindowState((win.windowState() & ~Qt.WindowState.WindowMinimized) | Qt.WindowState.WindowActive)
+        win.show()
+        win.raise_()
+        win.activateWindow()
+
+    def open_converted_window(self) -> None:
+        try:
+            from weq.converted import ConvertedWindow
+
+            if self._converted_win is None:
+                self._converted_win = ConvertedWindow(self)
+            else:
+                self._converted_win.rescan()
+            self._bring_to_front(self._converted_win)
+        except Exception as exc:
+            self._append_log(f"Converted list unavailable: {exc}")
 
     def open_settings_window(self, tab: str = "appearance") -> None:
         try:
@@ -945,7 +1141,6 @@ class MainWindow(QMainWindow):
                 self._settings_win = SettingsWindow(self)
             if hasattr(self._settings_win, "select_tab"):
                 self._settings_win.select_tab(tab)
-            self._settings_win.show()
-            self._settings_win.raise_()
+            self._bring_to_front(self._settings_win)
         except Exception as exc:
             self._append_log(f"Settings unavailable: {exc}")

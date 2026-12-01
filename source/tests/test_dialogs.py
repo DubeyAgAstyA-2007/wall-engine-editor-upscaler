@@ -48,7 +48,7 @@ class TestDialogs(unittest.TestCase):
     def test_first_run_dialog(self) -> None:
         not_we = _TMP_DIR / "not_we"
         not_we.mkdir(exist_ok=True)
-        bad = FirstRunDialog(current_we_path=str(not_we))   # not a wallpaper app folder
+        bad = FirstRunDialog(current_we_path=str(not_we), show_tutorial=False)   # not a wallpaper app folder
         self.assertFalse(bad.save_btn.isEnabled())
         bad.close()
 
@@ -57,7 +57,7 @@ class TestDialogs(unittest.TestCase):
         (fake_we / "wallpaper64.exe").write_bytes(b"")
         (_TMP_DIR / "steamapps" / "workshop" / "content" / "431960").mkdir(parents=True, exist_ok=True)
 
-        dlg = FirstRunDialog(current_we_path=str(fake_we))
+        dlg = FirstRunDialog(current_we_path=str(fake_we), show_tutorial=False)
         dlg.show()
         _assert_buttons_fit(dlg)
         QTimer.singleShot(20, lambda: QTest.mouseClick(dlg.save_btn, Qt.MouseButton.LeftButton))
@@ -66,7 +66,7 @@ class TestDialogs(unittest.TestCase):
         self.assertEqual(dlg.chosen_path, str(fake_we))
         dlg.close()
 
-        dlg2 = FirstRunDialog(current_we_path=str(fake_we))
+        dlg2 = FirstRunDialog(current_we_path=str(fake_we), show_tutorial=False)
         dlg2.show()
         QTimer.singleShot(20, lambda: QTest.mouseClick(dlg2.quit_btn, Qt.MouseButton.LeftButton))
         res2 = dlg2.exec()

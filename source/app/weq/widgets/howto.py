@@ -9,9 +9,10 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 STEPS = (
-    "Open Steam and go to your Library. Find the wallpaper app in the list on the left.",
-    "Right-click it, then choose Manage, then Browse local files.",
-    "A File Explorer window opens. Click its address bar once and press Ctrl + C to copy the path.",
+    "Open Steam and go to your Library. Click the wallpaper app to open its page.",
+    "Click the gear icon on that page (or right-click the app in your Library list), then choose Manage, then Browse local files.",
+    "A File Explorer window opens. You should see files like wallpaper64.exe and a projects folder. That is the right folder.",
+    "Click the address bar once and press Ctrl + C to copy the path.",
     "Come back here, click the folder box and press Ctrl + V, or press Browse and pick that folder.",
 )
 

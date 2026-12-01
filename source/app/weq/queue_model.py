@@ -20,6 +20,31 @@ FINISHED = ("done", "failed", "skipped")
 WF_LABELS = {"crop": "Crop", "stretch": "Stretch to fill", "ai": "AI fill"}
 
 
+def _pkg_scene_wh(pkg: pathlib.Path):
+    """(width, height) from scene.json inside a scene.pkg, reading only the header and that one file. None if unreadable."""
+    import struct
+    try:
+        with open(pkg, "rb") as f:
+            def rstr():
+                return f.read(struct.unpack("<I", f.read(4))[0]).decode("utf-8", "replace")
+            if not rstr().startswith("PKGV"):
+                return None
+            entries = []
+            for _ in range(struct.unpack("<I", f.read(4))[0]):
+                name = rstr()
+                off, size = struct.unpack("<II", f.read(8))
+                entries.append((name, off, size))
+            base = f.tell()
+            for name, off, size in entries:
+                if name == "scene.json":
+                    f.seek(base + off)
+                    op = json.loads(f.read(size).decode("utf-8-sig"))["general"]["orthogonalprojection"]
+                    return int(op["width"]), int(op["height"])
+    except Exception:
+        pass
+    return None
+
+
 def _folder_mb(p: pathlib.Path) -> float:
     try:
         return sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) / 1e6
@@ -110,6 +135,10 @@ class QueueModel(QAbstractListModel):
                     if img is not None:
                         break
             vres = ""
+            if not item["res"] and (path / "scene.pkg").is_file():     # packed scene: size is inside the pkg
+                wh = _pkg_scene_wh(path / "scene.pkg")
+                if wh:
+                    vres = f"{wh[0]}×{wh[1]}"
             if item["type"] == "video" and not item["res"]:
                 try:
                     import we_upscale

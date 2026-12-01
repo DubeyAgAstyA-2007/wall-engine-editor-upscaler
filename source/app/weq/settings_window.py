@@ -257,6 +257,9 @@ class SettingsWindow(QMainWindow):
         c_lay.addWidget(self.loc_status_lbl)
 
         save_row = QHBoxLayout()
+        self.tutorial_btn = make_button("Show tutorial again", variant="tertiary", size="small", parent=card)
+        self.tutorial_btn.clicked.connect(self._show_tutorial)
+        save_row.addWidget(self.tutorial_btn)
         save_row.addStretch(1)
         self.loc_save_btn = make_button("Save Locations", variant="primary", parent=card)
         self.loc_save_btn.clicked.connect(self._save_locations)
@@ -267,6 +270,13 @@ class SettingsWindow(QMainWindow):
         lay.addStretch(1)
         self._validate_locations()
         return w
+
+    def _show_tutorial(self) -> None:
+        from weq.dialogs import FirstRunDialog
+        dlg = FirstRunDialog(self, current_we_path=self.loc_we_edit.text().strip(), show_tutorial=True)
+        if dlg.exec() == FirstRunDialog.DialogCode.Accepted:   # it saved the folder: show it here too
+            self.loc_we_edit.setText(dlg.chosen_path)
+            self._validate_locations()
 
     def _browse_we_dir(self) -> None:
         chosen = QFileDialog.getExistingDirectory(self, "Select wallpaper app folder", self.loc_we_edit.text().strip())
