@@ -142,14 +142,15 @@ def saved_values(wid, projects_dir=None):
     return found
 
 
-Q = {"scale": 1.0, "q": None}      # size-target pass: extra scale factor and JPEG quality for opaque colour images
+Q = {"scale": 1.0, "q": None, "floor": False}      # size-target pass: extra scale factor and JPEG quality for opaque colour images
 
 
 def _fit(im, size, like=None):
     """Shrink to just cover the display (and by the size-target factor); never enlarge.
     like: sizes of all frames of an image sequence; they share one factor so their sizes stay in proportion."""
     s = min(1.0, max(max(size[0] / w, size[1] / h) for w, h in (like or [im.size]))) if size else 1.0
-    s *= Q["scale"]
+    if not Q.get("floor"):
+        s *= Q["scale"]
     if s >= 1: return im
     return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), we_tex.Image.LANCZOS)
 
@@ -498,7 +499,7 @@ def fit_mb(p, tex_copy=False):
     return (sum(f.stat().st_size for f in fs) + extra) / 1e6
 
 
-def convert(src, out_root=None, size=None, log=print, target_mb=None, progress=None, upscaler=False, report=None, wide_fill=None, tex_copy=False):
+def convert(src, out_root=None, size=None, log=print, target_mb=None, progress=None, upscaler=False, report=None, wide_fill=None, tex_copy=False, floor=False):
     """size=(w,h): shrink to cover that resolution. target_mb: keep lowering quality/scale until the folder fits (tex_copy: also leave room for the editor's .tex copies)."""
     out_root = out_root or get_projects_dir()
 
@@ -533,6 +534,7 @@ def convert(src, out_root=None, size=None, log=print, target_mb=None, progress=N
     try:
         with tempfile.TemporaryDirectory(prefix="we_ai_cache_") as cache_td:
             cache_dir = pathlib.Path(cache_td)
+            Q["floor"] = bool(floor)
             for idx, (q, sc) in enumerate(ladder, 1):
                 if stage: shutil.rmtree(stage, ignore_errors=True)
                 Q.update(q=q, scale=sc)
@@ -544,10 +546,14 @@ def convert(src, out_root=None, size=None, log=print, target_mb=None, progress=N
                 )
                 if not target_mb or fit_mb(stage, tex_copy) <= target_mb: break
                 if idx == len(ladder):
-                    log(f"Could not reach {target_mb:g} MB: final size is {fit_mb(stage, tex_copy):.0f} MB at the lowest quality")
+                    if Q.get("floor"):
+                        res = f"{size[0]}x{size[1]}" if size else "original"
+                        log(f"Could not reach {target_mb:g} MB while keeping the minimum resolution {res}: final size is {fit_mb(stage, tex_copy):.0f} MB")
+                    else:
+                        log(f"Could not reach {target_mb:g} MB: final size is {fit_mb(stage, tex_copy):.0f} MB at the lowest quality")
                 else:
                     log(f"{fit_mb(stage, tex_copy):.0f} MB > {target_mb:g} MB, retrying smaller")
-        Q.update(q=None, scale=1.0)
+        Q.update(q=None, scale=1.0, floor=False)
         out = publish_staged(stage, final, log)        # may raise FileLockedError; the stage is kept for a retry
         log(f"done -> {out}")
         return out
@@ -561,6 +567,8 @@ def convert(src, out_root=None, size=None, log=print, target_mb=None, progress=N
                 stg.rmdir()
         except Exception: pass
         raise
+    finally:
+        Q.update(q=None, scale=1.0, floor=False)
 
 
 def _convert(src, out_root, size, log, progress=None, attempt_note="", upscaler=False, report=None, cache_dir=None, target_mb=None, wide_fill=None):

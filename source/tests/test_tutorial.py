@@ -57,3 +57,14 @@ s.tutorial_btn.click()
 assert seen == [True], seen
 s.close()
 print("OK settings button")
+
+# Opening the picture guide grows the dialog; the pictures get their full height and nothing overlaps
+d = FirstRunDialog(current_we_path=str(fake_we), show_tutorial=False); d.show(); app.processEvents()
+h0 = d.height()
+d.howto.toggle.click(); app.processEvents(); app.processEvents(); app.processEvents()
+assert d.howto.scroll.isVisible() and d.howto.scroll.height() >= 255, d.howto.scroll.height()
+assert d.height() > h0, (h0, d.height())
+assert d.status_lbl.geometry().top() >= d.howto.geometry().bottom() - 2     # status text sits below the guide, not on it
+assert d.save_btn.geometry().top() >= d.status_lbl.geometry().bottom() - 2 or d.save_btn.mapTo(d, d.save_btn.rect().topLeft()).y() >= d.status_lbl.mapTo(d, d.status_lbl.rect().bottomLeft()).y() - 2
+d.close()
+print("OK guide grows")

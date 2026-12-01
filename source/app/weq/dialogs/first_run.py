@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
@@ -135,7 +136,9 @@ class FirstRunDialog(QDialog):
         intro.setObjectName("secondary")
         intro.setWordWrap(True)
         folder_lay.addWidget(intro)
-        folder_lay.addWidget(FolderHowTo(self.folder_page))
+        self.howto = FolderHowTo(self.folder_page)
+        folder_lay.addWidget(self.howto)
+        self.howto.toggle.clicked.connect(lambda: QTimer.singleShot(0, self._grow_for_howto))
 
         field_lbl = QLabel("Wallpaper app folder", self.folder_page)
         field_lbl.setObjectName("caption")
@@ -207,7 +210,14 @@ class FirstRunDialog(QDialog):
     def _fit_floor(self) -> None:
         m = self.layout().minimumSize()
         w = max(500, m.width())
-        self.setMinimumSize(w, max(420, m.height(), self.heightForWidth(w)))   # tall enough for the wrapped status text
+        h = max(420, m.height(), self.heightForWidth(w))                       # tall enough for the wrapped status text
+        scr = self.screen().availableGeometry().height() if self.screen() else 10_000
+        self.setMinimumSize(w, min(h, scr - 60))                               # never taller than the screen
+
+    def _grow_for_howto(self) -> None:
+        """Opening the picture guide makes the window taller instead of squeezing the pictures."""
+        self._fit_floor()
+        self.resize(self.width(), max(self.height(), self.minimumHeight()))
 
     def _go(self, index: int) -> None:
         index = max(0, min(index, self.stack.count() - 1))
