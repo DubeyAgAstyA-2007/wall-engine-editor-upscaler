@@ -14,7 +14,9 @@ New-Item -ItemType Directory -Force -Path $Out | Out-Null
 # Portable zip (unzip anywhere and run)
 $Zip = Join-Path $Out "WallEngineEditor-$Version-portable.zip"
 if (Test-Path $Zip) { Remove-Item -Force $Zip }
-Compress-Archive -Path $App -DestinationPath $Zip -CompressionLevel Optimal
+# Setup.cmd = the portable counterpart of the .msi pages (license, then Start menu / Desktop shortcut choices)
+$Inst = Join-Path $PSScriptRoot "installer"
+Compress-Archive -Path $App, (Join-Path $Inst "Setup.cmd"), (Join-Path $Inst "portable-setup.ps1"), (Join-Path $Repo "LICENSE") -DestinationPath $Zip -CompressionLevel Optimal
 Write-Host "Zip: $Zip"
 
 if (-not $WixBin -or -not (Test-Path (Join-Path $WixBin "candle.exe"))) { Write-Host "WiX not found (set -WixBin). Skipping .msi."; return }
