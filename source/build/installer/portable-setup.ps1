@@ -1,7 +1,7 @@
 # Setup for the portable zip: same pages as the .msi (license, then shortcuts) without installing anything.
 # Run by "Setup.cmd". Shortcuts point at the WallEngineEditor folder that sits next to this script.
 # Test/automation: -Silent -StartMenu 1 -Desktop 0 [-StartMenuRoot <dir>] [-DesktopDir <dir>]
-param([switch]$Silent, [int]$StartMenu = 1, [int]$Desktop = 0, [string]$StartMenuRoot = "", [string]$DesktopDir = "")
+param([switch]$Silent, [switch]$Uninstall, [int]$StartMenu = 1, [int]$Desktop = 0, [string]$StartMenuRoot = "", [string]$DesktopDir = "")
 $ErrorActionPreference = "Stop"
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Exe = Join-Path $Here "WallEngineEditor\WallEngineEditor.exe"
@@ -11,18 +11,35 @@ $Title = "Wall Engine Editor & Upscaler"
 if (-not $StartMenuRoot) { $StartMenuRoot = Join-Path ([Environment]::GetFolderPath("Programs")) $Title }
 if (-not $DesktopDir) { $DesktopDir = [Environment]::GetFolderPath("Desktop") }
 
-function Set-Shortcut([string]$Dir, [bool]$On) {     # tick = create, untick = remove, like re-running the .msi
-    $lnk = Join-Path $Dir "$Title.lnk"
+function Set-Shortcut([string]$Dir, [bool]$On, [string]$Name = $Title, [string]$Target = $Exe, [string]$Arguments = "") {   # tick = create, untick = remove, like re-running the .msi
+    $lnk = Join-Path $Dir "$Name.lnk"
     if ($On) {
         New-Item -ItemType Directory -Force -Path $Dir | Out-Null
         $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-        $s.TargetPath = $Exe; $s.WorkingDirectory = Split-Path -Parent $Exe; $s.IconLocation = $Exe; $s.Save()
+        $s.TargetPath = $Target; $s.Arguments = $Arguments; $s.WorkingDirectory = Split-Path -Parent $Exe; $s.IconLocation = $Exe; $s.Save()
     } elseif (Test-Path $lnk) { Remove-Item -Force $lnk }
 }
 function Apply([bool]$Start, [bool]$Desk) {
     Set-Shortcut $StartMenuRoot $Start
+    # one-click uninstall entry next to the app in the Start menu (same as the .msi)
+    Set-Shortcut $StartMenuRoot $Start "Uninstall $Title" (Join-Path $PSHOME "powershell.exe") "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Uninstall"
     if (-not $Start -and (Test-Path $StartMenuRoot) -and -not (Get-ChildItem $StartMenuRoot)) { Remove-Item $StartMenuRoot }
     Set-Shortcut $DesktopDir $Desk
+}
+function Remove-App {   # shortcuts first, then the app folder; settings and converted wallpapers live elsewhere and stay
+    Apply $false $false
+    $app = Split-Path -Parent $Exe
+    if ((Split-Path -Leaf $app) -eq "WallEngineEditor" -and $app -ne $Here) { Remove-Item -Recurse -Force $app }
+}
+if ($Uninstall) {
+    if (-not $Silent) {
+        Add-Type -AssemblyName System.Windows.Forms
+        $ans = [Windows.Forms.MessageBox]::Show("Remove $Title, its shortcuts and its program folder?`n`n$(Split-Path -Parent $Exe)`n`nYour settings and converted wallpapers are not touched.", "Uninstall $Title", "YesNo", "Question")
+        if ($ans -ne "Yes") { return }
+    }
+    try { Remove-App; if (-not $Silent) { [Windows.Forms.MessageBox]::Show("$Title was removed.", $Title) | Out-Null } }
+    catch { if (-not $Silent) { [Windows.Forms.MessageBox]::Show("Could not remove it. Close the app and try again.`n`n$($_.Exception.Message)", $Title) | Out-Null } else { throw } }
+    return
 }
 if ($Silent) { Apply ($StartMenu -eq 1) ($Desktop -eq 1); return }
 
