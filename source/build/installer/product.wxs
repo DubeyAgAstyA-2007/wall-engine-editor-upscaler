@@ -32,6 +32,9 @@
       <Component Id="StartMenuShortcut" Guid="B1A5C0D2-3E44-4C9A-8F10-6A7D2E91C3F4">
         <Shortcut Id="StartShortcut" Name="Wall Engine Editor &amp; Upscaler" Target="[INSTALLFOLDER]WallEngineEditor.exe"
                   WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+        <!-- one-click uninstall next to the app in the Start menu (Windows' own right-click Uninstall goes via Settings) -->
+        <Shortcut Id="UninstallShortcut" Name="Uninstall Wall Engine Editor &amp; Upscaler" Target="[SystemFolder]msiexec.exe"
+                  Arguments="/x [ProductCode]" Icon="AppIcon.ico" Description="Remove Wall Engine Editor &amp; Upscaler" />
         <RemoveFolder Id="RemoveStartMenuDir" On="uninstall" />
         <RegistryValue Root="HKCU" Key="Software\WallEngineEditor" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
       </Component>
