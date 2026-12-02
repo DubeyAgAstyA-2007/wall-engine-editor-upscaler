@@ -19,11 +19,19 @@ Write-Host "Zip: $Zip"
 
 if (-not $WixBin -or -not (Test-Path (Join-Path $WixBin "candle.exe"))) { Write-Host "WiX not found (set -WixBin). Skipping .msi."; return }
 
-# License text shown in the installer, as simple RTF
+# License text shown in the installer: Markdown headings in LICENSE become real RTF headings (no '#' or '<url>' shown)
 $Rtf = Join-Path $Out "license.rtf"
-$txt = (Get-Content (Join-Path $Repo "LICENSE") -Raw).Replace('\', '\\').Replace('{', '\{').Replace('}', '\}')
-$txt = $txt.Replace("`r`n", "\par ").Replace("`n", "\par ")
-Set-Content -Path $Rtf -Value ("{\rtf1\ansi\deff0{\fonttbl{\f0 Segoe UI;}}\f0\fs18 " + $txt + "}") -Encoding ASCII
+$body = foreach ($line in Get-Content (Join-Path $Repo "LICENSE")) {
+    $t = ($line.Trim() -replace '\[([^\]]+)\]\([^)]*\)', '$1' -replace '\*\*([^*]+)\*\*', '$1').Replace('\', '\\').Replace('{', '\{').Replace('}', '\}')
+    if (-not $t) { continue }
+    if ($t -match '^# (.+)') { "\pard\sb120\sa60\b\fs30 $($Matches[1])\b0\fs19\par" }
+    elseif ($t -match '^## (.+)') { "\pard\sb200\sa60\b\fs22 $($Matches[1])\b0\fs19\par" }
+    elseif ($t -match '^<(https?://[^>]+)>$') { "\pard\sa160\cf1 $($Matches[1])\cf0\par" }
+    elseif ($t -match '^Required Notice:') { "\pard\sa200\i $t\i0\par" }
+    else { "\pard\sa120 $t\par" }
+}
+$head = "{\rtf1\ansi\deff0{\fonttbl{\f0\fswiss Segoe UI;}}{\colortbl;\red10\green107\blue232;}\viewkind4\uc1\f0\fs19 "
+Set-Content -Path $Rtf -Value ($head + ($body -join "`r`n") + "}") -Encoding ASCII
 
 $Work = Join-Path $Out "wix_work"
 New-Item -ItemType Directory -Force -Path $Work | Out-Null
