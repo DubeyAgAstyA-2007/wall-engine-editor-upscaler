@@ -367,6 +367,7 @@ class SettingsWindow(QMainWindow):
             summary = f"{res} · {size}"
             info = QLabel(f"{name} ({summary})", card)
             info.setObjectName("caption")
+            info.setWordWrap(True)  # long names wrap instead of pushing the buttons off a narrow window
             row.addWidget(info, 1)
 
             apply_btn = make_button("Apply", variant="primary", size="small", parent=card)
