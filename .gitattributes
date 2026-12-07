@@ -1,2 +1,3 @@
 models/* -text
 ffmpeg/src/* -text
+ffmpeg/build.sh text eol=lf
