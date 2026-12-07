@@ -1,0 +1,27 @@
+name: Model or credit report
+description: Wrong credit or licence, a broken model link, or a creator asking for a change
+labels: ["area: models"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is this about?
+      options: ["Wrong or missing credit", "Wrong licence", "Broken download link", "I am the creator and want a file removed", "Suggest a new model"]
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model name
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link that shows the correct information
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+    validations:
+      required: true
