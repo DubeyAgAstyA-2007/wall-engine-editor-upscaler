@@ -86,7 +86,7 @@ Both packages include the [license](LICENSE), which you accept on the first page
 
 ## AI models
 
-Unchanged copies of every model, the Real-ESRGAN ncnn engine and our own small FFmpeg build (source in [`ffmpeg`](ffmpeg)) are kept in the [`models`](models) folder of this repository, and the app downloads them from there (the 208 MB LaMa model is stored in 3 parts, because GitHub allows at most 100 MB per file); if that fails, it falls back to the original source. Every file is checked against a fixed size and hash before use.
+Copies of every model (unchanged), the Real-ESRGAN ncnn engine (repacked with its licences) and our own small FFmpeg build (source in [`ffmpeg`](ffmpeg)) are kept in the [`models`](models) folder of this repository, and the app downloads them from there (the 208 MB LaMa model is stored in 3 parts, because GitHub allows at most 100 MB per file); if that fails, it falls back to the original source. Every file is checked against a fixed size and hash before use.
 
 The list of models lives in [`models.json`](models.json). The app reads it at start-up, and **Settings → Upscaler → Refresh list** reads it again on demand. Changing that file on GitHub updates names, descriptions, links and new models for everyone who has the app, without a new release.
 
