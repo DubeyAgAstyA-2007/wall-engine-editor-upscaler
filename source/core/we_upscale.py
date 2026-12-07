@@ -41,8 +41,8 @@ class NoDevice(UpscalerException):
 
 # --- URLs and Hashes (Overridable for localhost testing) ---
 
-# Models and the engine are attached to every release of our own repo; the original sources stay as fallbacks.
-OUR_MODELS_URL = "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/{filename}"
+# Models and the engine live in the models/ folder of our own repo; the original sources stay as fallbacks.
+OUR_MODELS_URL = "https://raw.githubusercontent.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/main/models/{filename}"
 
 ENGINE_URL = OUR_MODELS_URL.format(filename="realesrgan-ncnn-vulkan-20220424-windows.zip")
 ENGINE_SHA256 = "e40423716981260857db163cc5450869d657f9b09341f1b0ea1b0fc0562b59f8"
@@ -312,6 +312,7 @@ CATALOG: List[Dict[str, Any]] = [
                 OUR_MODELS_URL.format(filename="lama_fp32.onnx"),
                 "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
                 208044816,
+                3,  # stored as lama_fp32.onnx.001-.003: GitHub refuses files over 100 MB
             )
         ],
         "source": "lama",
@@ -1047,7 +1048,9 @@ def download_model(
                 exp_hash = fitem[2] if len(fitem) > 2 else None
                 hash_type = "sha256" if (exp_hash and len(exp_hash) == 64) else "sha1"
                 exp_bytes = fitem[3] if len(fitem) > 3 else None
+                parts = fitem[4] if len(fitem) > 4 and isinstance(fitem[4], int) and 1 < fitem[4] <= 50 else 1
             else:
+                parts = 1
                 fname = fitem
                 template = COMMUNITY_URLS.get(src_type, "https://raw.githubusercontent.com/upscayl/custom-models/main/models/{filename}")
                 url = template.format(filename=fname)
@@ -1071,7 +1074,10 @@ def download_model(
 
             for current_url in candidate_urls:
                 try:
-                    for _attempt in range(8):
+                    split = parts > 1 and current_url == url  # mirrors hold the whole file
+                    if split:
+                        _download_parts(url, parts, part_path, exp_bytes or 0, on_progress, cancel)
+                    for _attempt in range(0 if split else 8):
                         existing = part_path.stat().st_size if part_path.is_file() else 0
                         if exp_bytes and existing > exp_bytes:
                             part_path.unlink(missing_ok=True)
@@ -1166,6 +1172,34 @@ def download_model(
         we_settings.set("upscaleVideoModel", model_id)
 
 install_model = download_model
+
+
+def _download_parts(url, parts, dest, total, on_progress, cancel) -> None:
+    """Download url.001 .. url.NNN one after another, then join them into dest (checked by the caller)."""
+    pieces = [dest.with_name(f"{dest.name}.{i:03d}") for i in range(1, parts + 1)]
+    try:
+        done = 0
+        for i, piece in enumerate(pieces, 1):
+            req = urllib.request.Request(f"{url}.{i:03d}", headers={"User-Agent": "WallEngine/Upscaler"})
+            with urllib.request.urlopen(req, timeout=30) as resp, open(piece, "wb") as out:
+                while chunk := resp.read(256 * 1024):
+                    if cancel is not None and getattr(cancel, "is_set", lambda: False)():
+                        raise Cancelled("Download cancelled")
+                    out.write(chunk)
+                    done += len(chunk)
+                    if on_progress:
+                        on_progress(f"Downloading part {i} of {parts}: {done >> 20} / {total >> 20} MB", done, total)
+        with open(dest, "wb") as out:
+            for i, piece in enumerate(pieces, 1):
+                if on_progress:
+                    on_progress(f"Joining parts ({i} of {parts})", i - 1, parts)
+                with open(piece, "rb") as src:
+                    shutil.copyfileobj(src, out, 1024 * 1024)
+        if on_progress:
+            on_progress(f"Joining parts ({parts} of {parts})", parts, parts)
+    finally:
+        for piece in pieces:
+            piece.unlink(missing_ok=True)
 
 def remove_engine() -> None:
     """Remove engine binary and cache. Allowed only when no models are installed."""

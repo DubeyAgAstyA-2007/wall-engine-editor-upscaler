@@ -2,11 +2,11 @@
 
 Wall Engine did not train any of these models. All credit goes to their creators.
 
-**No model files are stored in the git repository.** Where the licence allows it, unchanged copies are attached to each [GitHub release](../../releases/latest) so the app can download them from one place, with the original source as a fallback. Every file is checked against a fixed size and hash.
+Where the licence allows it, unchanged copies are kept in the [`models`](models) folder of this repository so the app can download them from one place, with the original source as a fallback. Every file is checked against a fixed size and hash.
 
 The same data, in machine-readable form, is in [`models.json`](models.json) (fields `author`, `license`, `page`).
 
-## Models attached to our releases
+## Models kept in this repository
 
 | Name in app | Creator | Licence | Source |
 |---|---|---|---|
@@ -34,7 +34,7 @@ These have no licence of their own. The app downloads them straight from [Upscay
 
 | Tool | Author | Licence | Source |
 |---|---|---|---|
-| Real-ESRGAN ncnn Vulkan engine (releases carry a repack: demo files removed, licence texts added; [original](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0)) | [xinntao](https://github.com/xinntao); built on [ncnn](https://github.com/Tencent/ncnn), with code by [nihui](https://github.com/nihui) | [MIT](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/blob/master/LICENSE) | [Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) |
+| Real-ESRGAN ncnn Vulkan engine (our copy is a repack: demo files removed, licence texts added; [original](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0)) | [xinntao](https://github.com/xinntao); built on [ncnn](https://github.com/Tencent/ncnn), with code by [nihui](https://github.com/nihui) | [MIT](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/blob/master/LICENSE) | [Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) |
 | FFmpeg (downloaded on request) | FFmpeg developers; Windows build by gyan.dev | GPL (see the build page) | [ffmpeg.org](https://ffmpeg.org/) · [gyan.dev builds](https://www.gyan.dev/ffmpeg/builds/) |
 
 ## Notes

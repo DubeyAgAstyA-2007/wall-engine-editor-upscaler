@@ -632,7 +632,7 @@ class UpscalerTab(QWidget):
         if self.active_id != mid or (self.active_cancel is not None and self.active_cancel.is_set()):
             return
         self._dl_last[mid] = (frac, text)
-        self._dl_state[mid] = "unpacking" if text.startswith("Unpacking") else "downloading"
+        self._dl_state[mid] = "unpacking" if text.startswith(("Unpacking", "Joining")) else "downloading"
         self._show_progress(mid, frac, text)
 
     def _finish_dl(self, mid: str, state: str, log_text: str, level: str = "info") -> None:

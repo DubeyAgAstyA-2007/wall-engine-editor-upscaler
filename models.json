@@ -2,7 +2,7 @@
   "_help": "Edit this file on GitHub to change model names, descriptions and download links. files: a file name (downloaded from the 'urls' entry for its source, checked against 'hashes'), or [name, https link, sha256, size in bytes]. The app reads it at start-up.",
   "version": 1,
   "engine": {
-    "url": "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/realesrgan-ncnn-vulkan-20220424-windows.zip",
+    "url": "https://raw.githubusercontent.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/main/models/realesrgan-ncnn-vulkan-20220424-windows.zip",
     "sha256": "e40423716981260857db163cc5450869d657f9b09341f1b0ea1b0fc0562b59f8"
   },
   "ffmpeg": {
@@ -10,9 +10,9 @@
     "sha256_url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256"
   },
   "urls": {
-    "upscayl": "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/{filename}",
-    "custom": "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/{filename}",
-    "lama": "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/{filename}"
+    "upscayl": "https://raw.githubusercontent.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/main/models/{filename}",
+    "custom": "https://raw.githubusercontent.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/main/models/{filename}",
+    "lama": "https://raw.githubusercontent.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/main/models/{filename}"
   },
   "mirrors": {
     "lama": [
@@ -262,9 +262,10 @@
       "files": [
         [
           "lama_fp32.onnx",
-          "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/lama_fp32.onnx",
+          "https://raw.githubusercontent.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/main/models/lama_fp32.onnx",
           "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
-          208044816
+          208044816,
+          3
         ]
       ],
       "source": "lama",

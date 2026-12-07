@@ -38,7 +38,7 @@ The installer definition is `source/build/installer/product.wxs`. Do **not** cha
 
 ## 4. Publish
 
-Create a GitHub **Release** (tag like `v1.0.0`), attach the `.zip`, the `.msi`, the engine zip and the model files the app downloads (see [MODELS.md](../MODELS.md); never Lite or Ultramix Balanced), and write short notes. **Never commit** build output to the repository; `dist/`, `build/` and `release/` are ignored.
+Create a GitHub **Release** (tag like `v1.0.0`), attach only the `.zip` and the `.msi` (models and the engine live in the `models` folder; never add Lite or Ultramix Balanced there), and write short notes. **Never commit** build output to the repository; `dist/`, `build/` and `release/` are ignored.
 
 ## Notes
 

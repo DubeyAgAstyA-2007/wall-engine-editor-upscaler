@@ -26,7 +26,7 @@ The app does not bundle AI models. `models.json` in the repository root tells it
 | `weight` | `Light`, `Medium` or `Heavy` |
 | `mb` | Approximate download size |
 | `scales` | Sizes the model supports, for example `[4]` or `[2, 3, 4]` |
-| `files` | File names, or `[name, https link, sha256, size in bytes]` for a file with its own link |
+| `files` | File names, or `[name, https link, sha256, size in bytes, parts]` for a file with its own link; `parts` (optional) means the file is stored as `name.001`, `name.002`, ... and joined after download |
 | `source` | Which entry of `urls` to use (`engine zip`, `upscayl`, `custom`, or your own) |
 | `author` | Who made the model (credit) |
 | `license` | The license as stated on the official page |

@@ -37,3 +37,6 @@ desktop.ini
 
 # Local code-index state
 .codeatlas-sa/
+
+# AI model files the app downloads from this repo (see MODELS.md)
+!/models/*
