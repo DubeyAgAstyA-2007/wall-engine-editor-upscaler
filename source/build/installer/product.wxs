@@ -56,7 +56,7 @@
     <Property Id="M_ULTRASHARP" Secure="yes" />
     <Property Id="M_HIFI" Secure="yes" />
     <Property Id="M_REMACRI" Secure="yes" />
-    <Property Id="M_ULTRAMIX" Secure="yes" />
+    <Property Id="M_NOMOS" Secure="yes" />
     <Property Id="M_LSDIR" Secure="yes" />
     <Property Id="M_LAMA" Secure="yes" />
     <ComponentGroup Id="PendingModels" Directory="INSTALLFOLDER">
@@ -67,7 +67,7 @@
       <Component Id="PmUltraSharp" Guid="*"><Condition>M_ULTRASHARP</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="ultrasharp-4x" Type="string" Value="1" KeyPath="yes" /></Component>
       <Component Id="PmHifi" Guid="*"><Condition>M_HIFI</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="high-fidelity-4x" Type="string" Value="1" KeyPath="yes" /></Component>
       <Component Id="PmRemacri" Guid="*"><Condition>M_REMACRI</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="remacri-4x" Type="string" Value="1" KeyPath="yes" /></Component>
-      <Component Id="PmUltramix" Guid="*"><Condition>M_ULTRAMIX</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="ultramix-balanced-4x" Type="string" Value="1" KeyPath="yes" /></Component>
+      <Component Id="PmNomos" Guid="*"><Condition>M_NOMOS</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="nomos8ksc-4x" Type="string" Value="1" KeyPath="yes" /></Component>
       <Component Id="PmLsdir" Guid="*"><Condition>M_LSDIR</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="4xLSDIRCompactC3" Type="string" Value="1" KeyPath="yes" /></Component>
       <Component Id="PmLama" Guid="*"><Condition>M_LAMA</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="lama-fp32" Type="string" Value="1" KeyPath="yes" /></Component>
     </ComponentGroup>
@@ -123,7 +123,7 @@
         <Control Id="CUltraSharp" Type="CheckBox" X="190" Y="52" Width="170" Height="16" Property="M_ULTRASHARP" CheckBoxValue="1" Text="Ultra Sharp - 3D/games (34 MB)" />
         <Control Id="CHifi" Type="CheckBox" X="190" Y="70" Width="170" Height="16" Property="M_HIFI" CheckBoxValue="1" Text="High Fidelity - photos (34 MB)" />
         <Control Id="CRemacri" Type="CheckBox" X="190" Y="88" Width="170" Height="16" Property="M_REMACRI" CheckBoxValue="1" Text="Remacri - landscapes (34 MB)" />
-        <Control Id="CUltramix" Type="CheckBox" X="190" Y="106" Width="170" Height="16" Property="M_ULTRAMIX" CheckBoxValue="1" Text="Ultramix Balanced (34 MB)" />
+        <Control Id="CNomos" Type="CheckBox" X="190" Y="106" Width="170" Height="16" Property="M_NOMOS" CheckBoxValue="1" Text="Nomos8k Photo - photos (34 MB)" />
         <Control Id="CLama" Type="CheckBox" X="190" Y="124" Width="170" Height="16" Property="M_LAMA" CheckBoxValue="1" Text="Ultrawide AI fill (208 MB)" />
         <Control Id="LaterNote" Type="Text" X="20" Y="152" Width="340" Height="44" Transparent="yes" NoPrefix="yes" Text="You can skip any of these: every other model can be downloaded later in the app under Settings &gt; Upscaler, where new models also appear when they are added. The first upscaling model also fetches the upscaler engine once (45 MB)." />
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />

@@ -32,7 +32,7 @@ $ModelList = @(
     @("realesr-animevideov3", "Animated video (4 MB)", $false), @("upscayl-lite-4x", "Lite - basic hardware (3 MB)", $false),
     @("4xLSDIRCompactC3", "Real-life video (2 MB)", $false), @("ultrasharp-4x", "Ultra Sharp - 3D and games (34 MB)", $false),
     @("high-fidelity-4x", "High Fidelity - photos (34 MB)", $false), @("remacri-4x", "Remacri - landscapes (34 MB)", $false),
-    @("ultramix-balanced-4x", "Ultramix Balanced (34 MB)", $false), @("lama-fp32", "Ultrawide AI fill (208 MB)", $false))
+    @("nomos8ksc-4x", "Nomos8k Photo (34 MB)", $false), @("lama-fp32", "Ultrawide AI fill (208 MB)", $false))
 function Set-PendingModels([string[]]$Ids) {
     $known = $ModelList | ForEach-Object { $_[0] }
     $Ids = @($Ids | Where-Object { $_ -and ($known -contains $_) })

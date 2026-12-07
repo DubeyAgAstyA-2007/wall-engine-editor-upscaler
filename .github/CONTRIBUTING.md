@@ -59,7 +59,7 @@ Short version (full list in [about/RULES.md](../about/RULES.md)):
 - Rows of buttons must wrap, text must wrap, and text must keep good contrast in every theme.
 - UI code lives in `source/app/weq/`. Conversion, upscaling and settings live in `source/core/we_*.py` and must not import the UI.
 - `we_tex.py`, `we_unpack.py` and `we_convert.py` are the core pipeline. Change them only to fix a real, reproducible bug, and explain it in the pull request.
-- Never commit downloaded models, FFmpeg, `.exe` / `.msi` / `.zip` files, your settings, or anything with personal paths, keys or tokens.
+- Never commit build output (`.exe`, `.msi`, release `.zip` packages), your settings, or anything with personal paths, keys or tokens. Add a model to `models/` only if its licence allows sharing, and credit it in [MODELS.md](../MODELS.md).
 
 ## License of contributions
 

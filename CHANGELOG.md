@@ -14,4 +14,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Ultrawide AI side-fill (LaMa) for scene wallpapers and FFmpeg download support in **Settings -> Upscaler** for video wallpapers.
 - Workshop Library browser with search, drag selection, hover previews, hidden wallpapers management, and a Converted view with synchronised pan/zoom preview.
 - Cyberpunk and One UI themes in Light, Dark, or System mode with custom colours and per-effect animation switches in **Settings -> Animations**.
+- All AI models, the Real-ESRGAN ncnn engine and the project's own small FFmpeg build (FFmpeg 9.1 with x264, GPL-3.0, source in `ffmpeg/`) download from this repository's `models` folder, with each file's original source as a hash-checked backup.
 - Automatic and manual update checks in **Settings -> About**, `.msi` installer, and portable `.zip` package with `Setup.cmd`.

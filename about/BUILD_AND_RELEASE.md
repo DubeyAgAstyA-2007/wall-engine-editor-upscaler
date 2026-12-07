@@ -38,7 +38,7 @@ The installer definition is `source/build/installer/product.wxs`. Do **not** cha
 
 ## 4. Publish
 
-Create a GitHub **Release** (tag like `v1.0.0`), attach only the `.zip` and the `.msi` (models and the engine live in the `models` folder; never add Lite or Ultramix Balanced there), and write short notes. **Never commit** build output to the repository; `dist/`, `build/` and `release/` are ignored.
+Create a GitHub **Release** (tag like `v1.0.0`), attach only the `.zip` and the `.msi`, and write short notes. Models, the engine and FFmpeg are not release files: they live in the `models` folder (add a file there only if its licence allows sharing, and credit it in [MODELS.md](../MODELS.md)). To rebuild FFmpeg, see [ffmpeg/README.md](../ffmpeg/README.md), then update `FFMPEG_SHA256` in `source/core/we_upscale.py` and `models.json`. **Never commit** build output to the repository; `dist/`, `build/` and `release/` are ignored.
 
 ## Notes
 

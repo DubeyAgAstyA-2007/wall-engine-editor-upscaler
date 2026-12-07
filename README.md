@@ -72,8 +72,6 @@ Both packages include the [license](LICENSE), which you accept on the first page
 
 > **Windows SmartScreen:** the app is not code-signed, so Windows may say "unknown publisher". Choose *More info → Run anyway*, or build it from source.
 
-> **Already installed an older test build (1.1.0)?** Uninstall it first. Windows will not install 1.0.0 over a higher version number.
-
 ## Quick Start
 
 1. Install with the `.msi` or unzip the portable zip and run `Setup.cmd`.
@@ -96,7 +94,7 @@ Every model keeps its own license. Authors, licenses and official pages are list
 
 > Some community models are licensed **non-commercial**. They are fine for personal wallpapers. Check [MODELS.md](MODELS.md) before using their output commercially.
 
-AI upscaling needs a Vulkan-capable graphics card. Video wallpapers also need FFmpeg, which the app can download from its official site in **Settings → Upscaler**.
+AI upscaling needs a Vulkan-capable graphics card. Video wallpapers also need FFmpeg: **Settings → Upscaler** downloads our own small build (FFmpeg 9.1 with x264, GPL-3.0) from the [`models`](models) folder. Its exact source code and build script are in [`ffmpeg`](ffmpeg).
 
 ### Use your own AI model
 
@@ -160,6 +158,8 @@ Fixes, features, better models, translations and docs are welcome.
 ├── CHANGELOG.md       what changed in each release
 ├── SUPPORT.md         where to ask for help
 ├── models.json        the model list the app reads at start-up
+├── models/            AI models, the upscaler engine and FFmpeg that the app downloads
+├── ffmpeg/            source code and build script of our FFmpeg build (GPL-3.0)
 ├── about/             short guides for contributors and AI assistants
 ├── .github/           contributing guide, issue and PR templates, CI
 └── source/            all the code
@@ -176,13 +176,13 @@ Fixes, features, better models, translations and docs are welcome.
 
 **Does it need internet?** Only to download models and FFmpeg, refresh the model list and check for updates. Converting and upscaling work offline. Turn off the update check in **Settings → About**.
 
-**Is it safe?** Downloads are https only. Models and the engine are checked by size and hash; update packages come only from this repository's GitHub releases. The app never uploads your files. See [SECURITY](.github/SECURITY.md).
+**Is it safe?** Downloads are https only. Models, the engine and FFmpeg are checked by size and hash; update packages come only from this repository's GitHub releases. The app never uploads your files. See [SECURITY](.github/SECURITY.md).
 
 **Can I add models later?** Yes. **Settings → Upscaler** lists every model with a Download button, whatever you picked in the installer.
 
 ## Credits
 
-[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) by Xintao Wang et al., models by [Philip Hofmann (Helaman)](https://github.com/Phhofm), [Kim2091](https://github.com/Kim2091) and FoolhardyVEVO, [Upscayl](https://github.com/upscayl/upscayl), [LaMa](https://github.com/advimman/lama) and the [Carve ONNX export](https://huggingface.co/Carve/LaMa-ONNX). Fonts: Orbitron, Rajdhani and Share Tech Mono (SIL Open Font License, copies in `source/assets/fonts`). Full list with licenses in [MODELS.md](MODELS.md).
+[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) by Xintao Wang et al., models by [Philip Hofmann (Helaman)](https://github.com/Phhofm), [Kim2091](https://github.com/Kim2091) and FoolhardyVEVO, [Upscayl](https://github.com/upscayl/upscayl), [LaMa](https://github.com/advimman/lama) and the [Carve ONNX export](https://huggingface.co/Carve/LaMa-ONNX), [ncnn](https://github.com/Tencent/ncnn), [FFmpeg](https://ffmpeg.org/) and [x264](https://www.videolan.org/developers/x264.html). Fonts: Orbitron, Rajdhani and Share Tech Mono (SIL Open Font License, copies in `source/assets/fonts`). Full list with licenses in [MODELS.md](MODELS.md).
 
 Wall Engine is an independent project. It is not affiliated with, endorsed by or connected to Wallpaper Engine, Steam or their makers. "Wallpaper Engine" and "Steam" are trademarks of their respective owners and are named here only to say which files this tool works with.
 
