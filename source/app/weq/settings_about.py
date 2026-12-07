@@ -125,7 +125,7 @@ class AboutTab(QWidget):
         self.auto_update_cb.toggled.connect(self._on_auto_update_toggled)
         upd_card.body.addWidget(self.auto_update_cb)
 
-        note_lbl = QLabel("Updates and models come only from the official GitHub repository above.", upd_card)
+        note_lbl = QLabel("Updates come from the official GitHub repository above, which also lists where each model is downloaded from.", upd_card)
         note_lbl.setObjectName("secondary")
         note_lbl.setWordWrap(True)
         upd_card.body.addWidget(note_lbl)

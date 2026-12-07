@@ -3,7 +3,7 @@
   "version": 1,
   "engine": {
     "url": "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/realesrgan-ncnn-vulkan-20220424-windows.zip",
-    "sha256": "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d"
+    "sha256": "e40423716981260857db163cc5450869d657f9b09341f1b0ea1b0fc0562b59f8"
   },
   "ffmpeg": {
     "url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",

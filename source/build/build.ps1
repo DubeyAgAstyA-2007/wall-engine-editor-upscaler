@@ -44,6 +44,10 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCOD
 $ExePath = Join-Path $Dist "WallEngineEditor\WallEngineEditor.exe"
 if (-not (Test-Path $ExePath)) { throw "Expected exe not found: $ExePath" }
 
+# Third-party licence texts travel with the app (zip and msi both take the whole folder).
+& $Py @PyArgs (Join-Path $PSScriptRoot "collect_licenses.py") (Join-Path $Work "WallEngineEditor") (Split-Path -Parent $ExePath)
+if ($LASTEXITCODE -ne 0) { throw "Collecting licences failed" }
+
 # Smoke test with throw-away settings so your own data is never touched.
 $Tmp = Join-Path $env:TEMP "wee_smoke"
 New-Item -ItemType Directory -Force -Path $Tmp | Out-Null

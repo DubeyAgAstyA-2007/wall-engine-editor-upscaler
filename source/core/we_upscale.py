@@ -45,8 +45,11 @@ class NoDevice(UpscalerException):
 OUR_MODELS_URL = "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/{filename}"
 
 ENGINE_URL = OUR_MODELS_URL.format(filename="realesrgan-ncnn-vulkan-20220424-windows.zip")
-ENGINE_SHA256 = "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d"
-ENGINE_MIRRORS = ["https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip"]
+ENGINE_SHA256 = "e40423716981260857db163cc5450869d657f9b09341f1b0ea1b0fc0562b59f8"
+# Ours is a repack (demo files removed, licences added), so the author's original has its own hash.
+OFFICIAL_ENGINE_URL = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip"
+OFFICIAL_ENGINE_SHA256 = "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d"
+ENGINE_MIRRORS = [OFFICIAL_ENGINE_URL]
 
 FFMPEG_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
 FFMPEG_SHA256_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256"
@@ -968,7 +971,8 @@ def download_model(
                             done_bytes += len(chunk)
                             if on_progress:
                                 on_progress("Getting the upscaler engine (one time, 45 MB)", done_bytes, total_bytes)
-                    if hasher.hexdigest().lower() != ENGINE_SHA256.lower():
+                    expected = OFFICIAL_ENGINE_SHA256 if engine_url == OFFICIAL_ENGINE_URL else ENGINE_SHA256
+                    if hasher.hexdigest().lower() != expected.lower():
                         raise ValueError("download is corrupted, try again")
                     last_err = None
                     break

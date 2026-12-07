@@ -34,7 +34,7 @@ These have no licence of their own. The app downloads them straight from [Upscay
 
 | Tool | Author | Licence | Source |
 |---|---|---|---|
-| Real-ESRGAN ncnn Vulkan engine (attached to releases) | [xinntao](https://github.com/xinntao); built on [ncnn](https://github.com/Tencent/ncnn), with code by [nihui](https://github.com/nihui) | [MIT](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/blob/master/LICENSE) | [Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) |
+| Real-ESRGAN ncnn Vulkan engine (releases carry a repack: demo files removed, licence texts added; [original](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0)) | [xinntao](https://github.com/xinntao); built on [ncnn](https://github.com/Tencent/ncnn), with code by [nihui](https://github.com/nihui) | [MIT](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/blob/master/LICENSE) | [Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) |
 | FFmpeg (downloaded on request) | FFmpeg developers; Windows build by gyan.dev | GPL (see the build page) | [ffmpeg.org](https://ffmpeg.org/) · [gyan.dev builds](https://www.gyan.dev/ffmpeg/builds/) |
 
 ## Notes
