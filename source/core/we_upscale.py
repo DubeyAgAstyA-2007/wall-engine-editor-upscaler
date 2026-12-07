@@ -53,6 +53,9 @@ ENGINE_MIRRORS = [OFFICIAL_ENGINE_URL]
 
 FFMPEG_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
 FFMPEG_SHA256_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256"
+# Backup: the same build on Gyan's GitHub releases, pinned to one version and hash (FFmpeg's GPL source duty stays with Gyan).
+FFMPEG_MIRROR_URL = "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip"
+FFMPEG_MIRROR_SHA256 = "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
 
 COMMUNITY_URLS = {
     "upscayl": OUR_MODELS_URL,
@@ -114,7 +117,8 @@ def catalogue_manifest() -> Dict[str, Any]:
                   "or [name, https link, sha256, size in bytes]. The app reads it at start-up."),
         "version": 1,
         "engine": {"url": ENGINE_URL, "sha256": ENGINE_SHA256},
-        "ffmpeg": {"url": FFMPEG_URL, "sha256_url": FFMPEG_SHA256_URL},
+        "ffmpeg": {"url": FFMPEG_URL, "sha256_url": FFMPEG_SHA256_URL,
+                   "mirror": FFMPEG_MIRROR_URL, "mirror_sha256": FFMPEG_MIRROR_SHA256},
         "urls": dict(COMMUNITY_URLS),
         "mirrors": {k: list(v) for k, v in COMMUNITY_MIRRORS.items()},
         "hashes": {k: list(v) for k, v in COMMUNITY_FILE_INFO.items()},
@@ -124,7 +128,7 @@ def catalogue_manifest() -> Dict[str, Any]:
 
 def apply_manifest(data: Any) -> bool:
     """Use a models.json dict. Bad parts are skipped and keep their current value. True if a catalogue was taken."""
-    global ENGINE_URL, ENGINE_SHA256, FFMPEG_URL, FFMPEG_SHA256_URL
+    global ENGINE_URL, ENGINE_SHA256, FFMPEG_URL, FFMPEG_SHA256_URL, FFMPEG_MIRROR_URL, FFMPEG_MIRROR_SHA256
     if not isinstance(data, dict):
         return False
     eng = data.get("engine")
@@ -133,6 +137,8 @@ def apply_manifest(data: Any) -> bool:
     ff = data.get("ffmpeg")
     if isinstance(ff, dict) and _https(ff.get("url")) and _https(ff.get("sha256_url")):
         FFMPEG_URL, FFMPEG_SHA256_URL = ff["url"], ff["sha256_url"]
+    if isinstance(ff, dict) and _https(ff.get("mirror")) and isinstance(ff.get("mirror_sha256"), str) and len(ff["mirror_sha256"]) == 64:
+        FFMPEG_MIRROR_URL, FFMPEG_MIRROR_SHA256 = ff["mirror"], ff["mirror_sha256"]
     for k, v in (data.get("urls") or {}).items():
         if isinstance(k, str) and _https(v) and "{filename}" in v:
             COMMUNITY_URLS[k] = v
@@ -1223,31 +1229,40 @@ def install_ffmpeg(
     zip_final = root() / "ffmpeg.zip"
 
     try:
-        # Fetch expected sha256
-        with urllib.request.urlopen(FFMPEG_SHA256_URL, timeout=30) as r:
-            exp_sha = r.read().decode("utf-8", errors="replace").strip().split()[0].lower()
-
-        # Download ffmpeg zip
-        req = urllib.request.Request(FFMPEG_URL, headers={"User-Agent": "WallEngine/Upscaler"})
-        with urllib.request.urlopen(req, timeout=30) as resp, open(zip_part, "wb") as out_f:
-            hasher = hashlib.sha256()
-            total_b = int(resp.headers.get("Content-Length", 100 * 1024 * 1024))
-            done = 0
-            while True:
-                if cancel is not None and getattr(cancel, "is_set", lambda: False)():
-                    raise Cancelled("FFmpeg download cancelled")
-                chunk = resp.read(256 * 1024)
-                if not chunk:
-                    break
-                out_f.write(chunk)
-                hasher.update(chunk)
-                done += len(chunk)
-                if on_progress:
-                    on_progress("Downloading FFmpeg (100 MB)", done, total_b)
-
-        if hasher.hexdigest().lower() != exp_sha:
-            zip_part.unlink(missing_ok=True)
-            raise ValueError("download is corrupted, try again")
+        last_err: Optional[BaseException] = None
+        for url, exp_sha, label in ((FFMPEG_URL, None, "Downloading FFmpeg (120 MB)"),
+                                    (FFMPEG_MIRROR_URL, FFMPEG_MIRROR_SHA256, "Downloading FFmpeg from backup (120 MB)")):
+            try:
+                if exp_sha is None:  # gyan.dev publishes the hash of its current build next to it
+                    with urllib.request.urlopen(FFMPEG_SHA256_URL, timeout=30) as r:
+                        exp_sha = r.read().decode("utf-8", errors="replace").strip().split()[0]
+                req = urllib.request.Request(url, headers={"User-Agent": "WallEngine/Upscaler"})
+                with urllib.request.urlopen(req, timeout=30) as resp, open(zip_part, "wb") as out_f:
+                    hasher = hashlib.sha256()
+                    total_b = int(resp.headers.get("Content-Length", 120 * 1024 * 1024))
+                    done = 0
+                    while True:
+                        if cancel is not None and getattr(cancel, "is_set", lambda: False)():
+                            raise Cancelled("FFmpeg download cancelled")
+                        chunk = resp.read(256 * 1024)
+                        if not chunk:
+                            break
+                        out_f.write(chunk)
+                        hasher.update(chunk)
+                        done += len(chunk)
+                        if on_progress:
+                            on_progress(label, done, total_b)
+                if hasher.hexdigest().lower() != exp_sha.lower():
+                    raise ValueError("download is corrupted, try again")
+                last_err = None
+                break
+            except Cancelled:
+                raise
+            except Exception as err:
+                last_err = err
+                zip_part.unlink(missing_ok=True)
+        if last_err is not None:
+            raise last_err
 
         zip_part.replace(zip_final)
 

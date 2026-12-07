@@ -7,7 +7,9 @@
   },
   "ffmpeg": {
     "url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
-    "sha256_url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256"
+    "sha256_url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256",
+    "mirror": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
+    "mirror_sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
   },
   "urls": {
     "upscayl": "https://raw.githubusercontent.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/main/models/{filename}",
