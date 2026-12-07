@@ -6,7 +6,9 @@
     "sha256": "e40423716981260857db163cc5450869d657f9b09341f1b0ea1b0fc0562b59f8"
   },
   "ffmpeg": {
-    "url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+    "url": "https://raw.githubusercontent.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/main/models/ffmpeg-wallengine-9.1.zip",
+    "sha256": "496a30b31789bc35828334b29e5ce024f8c4dea04f9401169f81fced1292e0ec",
+    "gyan_url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
     "sha256_url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256",
     "mirror": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
     "mirror_sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
@@ -63,13 +65,13 @@
       140295,
       "8bfd554da07132362b7f75c69a2fc655a60c8c95"
     ],
-    "ultramix-balanced-4x.bin": [
+    "4xNomos8kSC.bin": [
       33424520,
-      "ecbc3058bee038c4b72a13cf3b0c4bf104bce813"
+      "ce5cfda16b37a9808d956b748e52564f6e978fd5"
     ],
-    "ultramix-balanced-4x.param": [
-      140295,
-      "8bfd554da07132362b7f75c69a2fc655a60c8c95"
+    "4xNomos8kSC.param": [
+      108039,
+      "aafe22d603d714ff07f3b1b24f5f0149c9767911"
     ],
     "4xLSDIRCompactC3.bin": [
       1247368,
@@ -143,9 +145,9 @@
     },
     {
       "id": "upscayl-lite-4x",
-      "author": "Not named; distributed by the Upscayl project",
-      "license": "No licence of its own (Upscayl repository is AGPL-3.0)",
-      "page": "https://github.com/upscayl/upscayl",
+      "author": "Xintao Wang et al. (Real-ESRGAN General x4 v3)",
+      "license": "BSD-3-Clause",
+      "page": "https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0",
       "label": "Lite",
       "use": "For basic hardware and built-in graphics. Fast on anything.",
       "weight": "Light",
@@ -214,22 +216,22 @@
       "source": "upscayl"
     },
     {
-      "id": "ultramix-balanced-4x",
-      "author": "Kim2091, as credited by Upscayl",
-      "license": "No licence stated",
-      "page": "https://github.com/upscayl/upscayl",
-      "label": "Ultramix Balanced",
-      "use": "Mixed scenes. Sharp without looking over-processed. For strong graphics cards.",
+      "id": "nomos8ksc-4x",
+      "author": "Philip Hofmann (Helaman)",
+      "license": "CC-BY-4.0",
+      "page": "https://github.com/Phhofm/models/releases/tag/4xNomos8kSC",
+      "label": "Nomos8k Photo",
+      "use": "Photos and JPEG-damaged pictures. Sharp but natural. For strong graphics cards.",
       "weight": "Heavy",
       "mb": 34,
       "scales": [
         4
       ],
       "files": [
-        "ultramix-balanced-4x.param",
-        "ultramix-balanced-4x.bin"
+        "4xNomos8kSC.param",
+        "4xNomos8kSC.bin"
       ],
-      "source": "upscayl"
+      "source": "custom"
     },
     {
       "id": "4xLSDIRCompactC3",

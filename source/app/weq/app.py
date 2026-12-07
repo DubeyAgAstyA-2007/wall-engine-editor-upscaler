@@ -128,6 +128,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         QTimer.singleShot(3000, _start_update_check)
 
     # model names and download links come from models.json on GitHub; fetched off the UI thread
+    we_upscale.migrate_replaced_models()
     run_in_pool(we_upscale.sync_remote_catalogue, on_done=_catalogue_ready)
     return app.exec()
 

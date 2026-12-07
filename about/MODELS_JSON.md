@@ -10,7 +10,7 @@ The app does not bundle AI models. `models.json` in the repository root tells it
 |---|---|
 | `version` | Format number. Keep `1` |
 | `engine` | `url` and `sha256` of the Real-ESRGAN ncnn Vulkan engine zip |
-| `ffmpeg` | `url` of the FFmpeg zip and `sha256_url` of its checksum file; `mirror` and `mirror_sha256`: a backup zip with a fixed checksum |
+| `ffmpeg` | `url` and `sha256` of our FFmpeg zip; backups: `gyan_url` with `sha256_url` (its checksum file), then `mirror` with `mirror_sha256` |
 | `urls` | Download address templates per source. `{filename}` is replaced by the file name |
 | `mirrors` | Backup address templates per source |
 | `hashes` | File name → `[size in bytes, git blob sha1]`, used to verify downloads |

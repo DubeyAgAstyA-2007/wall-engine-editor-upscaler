@@ -117,6 +117,19 @@ class RemoveModelTests(unittest.TestCase):
         self.assertFalse(u.del_all_btn.isEnabled())
         w.close()
 
+    def test_migrate_replaced_models(self):
+        mdir = we_upscale.models_dir()
+        mdir.mkdir(parents=True, exist_ok=True)
+        old_bin = mdir / "ultramix-balanced-4x.bin"
+        old_bin.write_bytes(b"x")
+        we_settings.set("upscaleImageModel", "ultramix-balanced-4x")
+        we_upscale.migrate_replaced_models()
+        self.assertEqual(we_settings.get("upscaleImageModel"), "nomos8ksc-4x")
+        self.assertFalse(old_bin.exists())
+        ids = [c["id"] for c in we_upscale.CATALOG]
+        self.assertNotIn("ultramix-balanced-4x", ids)
+        self.assertIn("nomos8ksc-4x", ids)
+
 
 class BackgroundTests(unittest.TestCase):
     def test_cards_follow_background_and_reset(self):

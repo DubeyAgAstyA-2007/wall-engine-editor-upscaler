@@ -51,9 +51,12 @@ OFFICIAL_ENGINE_URL = "https://github.com/xinntao/Real-ESRGAN/releases/download/
 OFFICIAL_ENGINE_SHA256 = "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d"
 ENGINE_MIRRORS = [OFFICIAL_ENGINE_URL]
 
-FFMPEG_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+# Our own small FFmpeg build (GPL-3.0; exact source and build script in the repo's ffmpeg/ folder).
+FFMPEG_URL = OUR_MODELS_URL.format(filename="ffmpeg-wallengine-9.1.zip")
+FFMPEG_SHA256 = "496a30b31789bc35828334b29e5ce024f8c4dea04f9401169f81fced1292e0ec"
+# Backups: Gyan's build (hash published next to it), then the same build on Gyan's GitHub, pinned.
+FFMPEG_GYAN_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
 FFMPEG_SHA256_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256"
-# Backup: the same build on Gyan's GitHub releases, pinned to one version and hash (FFmpeg's GPL source duty stays with Gyan).
 FFMPEG_MIRROR_URL = "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip"
 FFMPEG_MIRROR_SHA256 = "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
 
@@ -117,7 +120,8 @@ def catalogue_manifest() -> Dict[str, Any]:
                   "or [name, https link, sha256, size in bytes]. The app reads it at start-up."),
         "version": 1,
         "engine": {"url": ENGINE_URL, "sha256": ENGINE_SHA256},
-        "ffmpeg": {"url": FFMPEG_URL, "sha256_url": FFMPEG_SHA256_URL,
+        "ffmpeg": {"url": FFMPEG_URL, "sha256": FFMPEG_SHA256,
+                   "gyan_url": FFMPEG_GYAN_URL, "sha256_url": FFMPEG_SHA256_URL,
                    "mirror": FFMPEG_MIRROR_URL, "mirror_sha256": FFMPEG_MIRROR_SHA256},
         "urls": dict(COMMUNITY_URLS),
         "mirrors": {k: list(v) for k, v in COMMUNITY_MIRRORS.items()},
@@ -128,15 +132,18 @@ def catalogue_manifest() -> Dict[str, Any]:
 
 def apply_manifest(data: Any) -> bool:
     """Use a models.json dict. Bad parts are skipped and keep their current value. True if a catalogue was taken."""
-    global ENGINE_URL, ENGINE_SHA256, FFMPEG_URL, FFMPEG_SHA256_URL, FFMPEG_MIRROR_URL, FFMPEG_MIRROR_SHA256
+    global ENGINE_URL, ENGINE_SHA256, FFMPEG_URL, FFMPEG_SHA256, FFMPEG_GYAN_URL, FFMPEG_SHA256_URL
+    global FFMPEG_MIRROR_URL, FFMPEG_MIRROR_SHA256
     if not isinstance(data, dict):
         return False
     eng = data.get("engine")
     if isinstance(eng, dict) and _https(eng.get("url")) and isinstance(eng.get("sha256"), str) and len(eng["sha256"]) == 64:
         ENGINE_URL, ENGINE_SHA256 = eng["url"], eng["sha256"]
     ff = data.get("ffmpeg")
-    if isinstance(ff, dict) and _https(ff.get("url")) and _https(ff.get("sha256_url")):
-        FFMPEG_URL, FFMPEG_SHA256_URL = ff["url"], ff["sha256_url"]
+    if isinstance(ff, dict) and _https(ff.get("url")) and isinstance(ff.get("sha256"), str) and len(ff["sha256"]) == 64:
+        FFMPEG_URL, FFMPEG_SHA256 = ff["url"], ff["sha256"]
+    if isinstance(ff, dict) and _https(ff.get("gyan_url")) and _https(ff.get("sha256_url")):
+        FFMPEG_GYAN_URL, FFMPEG_SHA256_URL = ff["gyan_url"], ff["sha256_url"]
     if isinstance(ff, dict) and _https(ff.get("mirror")) and isinstance(ff.get("mirror_sha256"), str) and len(ff["mirror_sha256"]) == 64:
         FFMPEG_MIRROR_URL, FFMPEG_MIRROR_SHA256 = ff["mirror"], ff["mirror_sha256"]
     for k, v in (data.get("urls") or {}).items():
@@ -226,9 +233,9 @@ CATALOG: List[Dict[str, Any]] = [
     },
     {
         "id": "upscayl-lite-4x",
-        "author": "Not named; distributed by the Upscayl project",
-        "license": "No licence of its own (Upscayl repository is AGPL-3.0)",
-        "page": "https://github.com/upscayl/upscayl",
+        "author": "Xintao Wang et al. (Real-ESRGAN General x4 v3)",
+        "license": "BSD-3-Clause",
+        "page": "https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0",
         "label": "Lite",
         "use": "For basic hardware and built-in graphics. Fast on anything.",
         "weight": "Light",
@@ -277,17 +284,17 @@ CATALOG: List[Dict[str, Any]] = [
         "source": "upscayl",
     },
     {
-        "id": "ultramix-balanced-4x",
-        "author": "Kim2091, as credited by Upscayl",
-        "license": "No licence stated",
-        "page": "https://github.com/upscayl/upscayl",
-        "label": "Ultramix Balanced",
-        "use": "Mixed scenes. Sharp without looking over-processed. For strong graphics cards.",
+        "id": "nomos8ksc-4x",
+        "author": "Philip Hofmann (Helaman)",
+        "license": "CC-BY-4.0",
+        "page": "https://github.com/Phhofm/models/releases/tag/4xNomos8kSC",
+        "label": "Nomos8k Photo",
+        "use": "Photos and JPEG-damaged pictures. Sharp but natural. For strong graphics cards.",
         "weight": "Heavy",
         "mb": 34,
         "scales": [4],
-        "files": ["ultramix-balanced-4x.param", "ultramix-balanced-4x.bin"],
-        "source": "upscayl",
+        "files": ["4xNomos8kSC.param", "4xNomos8kSC.bin"],
+        "source": "custom",
     },
     {
         "id": "4xLSDIRCompactC3",
@@ -337,8 +344,8 @@ COMMUNITY_FILE_INFO: Dict[str, Tuple[int, str]] = {
     "high-fidelity-4x.param": (108039, "aafe22d603d714ff07f3b1b24f5f0149c9767911"),
     "remacri-4x.bin": (33424520, "74848459d3b39e17d82b0f9bd9c0b08040d27495"),
     "remacri-4x.param": (140295, "8bfd554da07132362b7f75c69a2fc655a60c8c95"),
-    "ultramix-balanced-4x.bin": (33424520, "ecbc3058bee038c4b72a13cf3b0c4bf104bce813"),
-    "ultramix-balanced-4x.param": (140295, "8bfd554da07132362b7f75c69a2fc655a60c8c95"),
+    "4xNomos8kSC.bin": (33424520, "ce5cfda16b37a9808d956b748e52564f6e978fd5"),
+    "4xNomos8kSC.param": (108039, "aafe22d603d714ff07f3b1b24f5f0149c9767911"),
     "4xLSDIRCompactC3.bin": (1247368, "5e9ec6ebb7d1811ccd9286a253e2575ae73b643c"),
     "4xLSDIRCompactC3.param": (2767, "0c02905d51229cfe2c2e9f6562b01ce9dcc0713b"),
 }
@@ -587,6 +594,43 @@ def remove_model(model_id: str) -> None:
         we_settings.set("upscaleVideoModel", "")
 
 delete_model = remove_model
+
+
+REPLACED_MODELS = {"ultramix-balanced-4x": "nomos8ksc-4x"}  # removed model id -> its replacement
+
+
+def migrate_replaced_models() -> None:
+    """Point saved settings and presets at the replacement and delete the removed model's files."""
+    try:
+        data = we_settings.load()
+        patch: Dict[str, Any] = {}
+        for key in ("upscaleImageModel", "upscaleVideoModel"):
+            val = data.get(key)
+            if val in REPLACED_MODELS:
+                patch[key] = REPLACED_MODELS[val]
+        presets = data.get("presets")
+        if isinstance(presets, dict):
+            presets_changed = False
+            for preset in presets.values():
+                if isinstance(preset, dict) and preset.get("model") in REPLACED_MODELS:
+                    preset["model"] = REPLACED_MODELS[preset["model"]]
+                    presets_changed = True
+            if presets_changed:
+                patch["presets"] = presets
+        if patch:
+            we_settings.save(patch)
+    except Exception:
+        pass
+
+    mdir = models_dir()
+    if not mdir.exists():
+        return
+    for old_id in REPLACED_MODELS:
+        for ext in (".param", ".bin"):
+            try:
+                (mdir / f"{old_id}{ext}").unlink(missing_ok=True)
+            except Exception:
+                pass
 
 # --- Device Enumeration (Section 3.4) ---
 
@@ -1230,7 +1274,8 @@ def install_ffmpeg(
 
     try:
         last_err: Optional[BaseException] = None
-        for url, exp_sha, label in ((FFMPEG_URL, None, "Downloading FFmpeg (120 MB)"),
+        for url, exp_sha, label in ((FFMPEG_URL, FFMPEG_SHA256, "Downloading FFmpeg (5 MB)"),
+                                    (FFMPEG_GYAN_URL, None, "Downloading FFmpeg from backup (120 MB)"),
                                     (FFMPEG_MIRROR_URL, FFMPEG_MIRROR_SHA256, "Downloading FFmpeg from backup (120 MB)")):
             try:
                 if exp_sha is None:  # gyan.dev publishes the hash of its current build next to it

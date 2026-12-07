@@ -13,7 +13,9 @@ The same data, in machine-readable form, is in [`models.json`](models.json) (fie
 | General (`realesrgan-x4plus`) | [Xintao Wang](https://github.com/xinntao), Liangbin Xie, Chao Dong, Ying Shan | [BSD-3-Clause](https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE) | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
 | Anime / Drawn art (`realesrgan-x4plus-anime`) | same as above | BSD-3-Clause | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
 | Animated video (`realesr-animevideov3`) | same as above | BSD-3-Clause | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) |
+| Lite (`upscayl-lite-4x`) | [Xintao Wang](https://github.com/xinntao) et al. | [BSD-3-Clause](https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE) | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) (same file Upscayl ships as Lite) |
 | High Fidelity (`high-fidelity-4x`, 4xHFA2k) | [Philip Hofmann (Helaman)](https://github.com/Phhofm) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [4xHFA2k release](https://github.com/Phhofm/models/releases/tag/4xHFA2k) · [OpenModelDB](https://openmodeldb.info/models/4x-HFA2k) |
+| Nomos8k Photo (`nomos8ksc-4x`) | [Philip Hofmann (Helaman)](https://github.com/Phhofm) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [4xNomos8kSC release](https://github.com/Phhofm/models/releases/tag/4xNomos8kSC) · [OpenModelDB](https://openmodeldb.info/models/4x-Nomos8kSC) |
 | Real-life video (`4xLSDIRCompactC3`) | [Philip Hofmann (Helaman)](https://github.com/Phhofm) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [4xLSDIRCompact3 release](https://github.com/Phhofm/models/releases/tag/4xLSDIRCompact3) · [OpenModelDB](https://openmodeldb.info/models/4x-LSDIRCompactC3) |
 | Ultra Sharp (`ultrasharp-4x`) | [Kim2091](https://github.com/Kim2091) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), **non-commercial** | [Kim2091-Models](https://github.com/Kim2091/Kim2091-Models) · [OpenModelDB](https://openmodeldb.info/models/4x-UltraSharp) |
 | Remacri (`remacri-4x`) | FoolhardyVEVO | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), **non-commercial** | [OpenModelDB](https://openmodeldb.info/models/4x-Remacri) |
@@ -21,21 +23,12 @@ The same data, in machine-readable form, is in [`models.json`](models.json) (fie
 
 The ncnn files for High Fidelity, Real-life video, Ultra Sharp and Remacri are the conversions distributed by [Upscayl](https://github.com/upscayl/upscayl) and [upscayl/custom-models](https://github.com/upscayl/custom-models).
 
-## Models not re-hosted here
-
-These have no licence of their own. The app downloads them straight from [Upscayl](https://github.com/upscayl/upscayl) when you ask for them.
-
-| Name in app | Creator | Licence |
-|---|---|---|
-| Lite (`upscayl-lite-4x`) | Not named; distributed by the Upscayl project | None of its own (the Upscayl repository is AGPL-3.0) |
-| Ultramix Balanced (`ultramix-balanced-4x`) | [Kim2091](https://github.com/Kim2091), as credited by Upscayl | None stated |
-
 ## Tools
 
 | Tool | Author | Licence | Source |
 |---|---|---|---|
 | Real-ESRGAN ncnn Vulkan engine (our copy is a repack: demo files removed, licence texts added; [original](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0)) | [xinntao](https://github.com/xinntao); built on [ncnn](https://github.com/Tencent/ncnn), with code by [nihui](https://github.com/nihui) | [MIT](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/blob/master/LICENSE) | [Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) |
-| FFmpeg (downloaded on request) | FFmpeg developers; Windows build by gyan.dev | GPL (see the build page) | [ffmpeg.org](https://ffmpeg.org/) · [gyan.dev builds](https://www.gyan.dev/ffmpeg/builds/) · backup: [GyanD/codexffmpeg](https://github.com/GyanD/codexffmpeg/releases) |
+| FFmpeg 9.1 with x264 (downloaded on request, our own small build in [`models`](models)) | [FFmpeg developers](https://ffmpeg.org/), [x264 developers](https://www.videolan.org/developers/x264.html) | GPL-3.0; exact source and build script in [`ffmpeg`](ffmpeg) | [ffmpeg.org](https://ffmpeg.org/) · backups: [gyan.dev builds](https://www.gyan.dev/ffmpeg/builds/), [GyanD/codexffmpeg](https://github.com/GyanD/codexffmpeg/releases) |
 
 ## Notes
 
