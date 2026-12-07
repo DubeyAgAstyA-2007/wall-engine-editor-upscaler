@@ -41,18 +41,24 @@ class NoDevice(UpscalerException):
 
 # --- URLs and Hashes (Overridable for localhost testing) ---
 
-ENGINE_URL = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip"
+# Models and the engine are attached to every release of our own repo; the original sources stay as fallbacks.
+OUR_MODELS_URL = "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/{filename}"
+
+ENGINE_URL = OUR_MODELS_URL.format(filename="realesrgan-ncnn-vulkan-20220424-windows.zip")
 ENGINE_SHA256 = "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d"
+ENGINE_MIRRORS = ["https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip"]
 
 FFMPEG_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
 FFMPEG_SHA256_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256"
 
 COMMUNITY_URLS = {
-    "upscayl": "https://raw.githubusercontent.com/upscayl/upscayl/a00d55fee90e0f9435d5eaa86e76700df8199af8/resources/models/{filename}",
-    "custom": "https://raw.githubusercontent.com/upscayl/custom-models/4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef/models/{filename}",
+    "upscayl": OUR_MODELS_URL,
+    "custom": OUR_MODELS_URL,
+    "lama": OUR_MODELS_URL,
 }
 
 COMMUNITY_MIRRORS = {
+    "lama": ["https://huggingface.co/Carve/LaMa-ONNX/resolve/main/{filename}"],
     "upscayl": [
         "https://raw.githubusercontent.com/upscayl/upscayl/a00d55fee90e0f9435d5eaa86e76700df8199af8/resources/models/{filename}",
         "https://cdn.jsdelivr.net/gh/upscayl/upscayl@a00d55fee90e0f9435d5eaa86e76700df8199af8/resources/models/{filename}",
@@ -300,7 +306,7 @@ CATALOG: List[Dict[str, Any]] = [
         "files": [
             (
                 "lama_fp32.onnx",
-                "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx",
+                OUR_MODELS_URL.format(filename="lama_fp32.onnx"),
                 "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
                 208044816,
             )
@@ -943,27 +949,36 @@ def download_model(
         engine_zip = r_dir / "engine.zip"
 
         try:
-            req = urllib.request.Request(ENGINE_URL, headers={"User-Agent": "WallEngine/Upscaler"})
-            with urllib.request.urlopen(req, timeout=30) as resp, open(engine_zip_part, "wb") as f_out:
-                hasher = hashlib.sha256()
-                total_bytes = int(resp.headers.get("Content-Length", 45474481))
-                done_bytes = 0
-                while True:
-                    if cancel is not None and getattr(cancel, "is_set", lambda: False)():
-                        raise Cancelled("Engine download cancelled")
-                    chunk = resp.read(256 * 1024)
-                    if not chunk:
-                        break
-                    f_out.write(chunk)
-                    hasher.update(chunk)
-                    done_bytes += len(chunk)
-                    if on_progress:
-                        on_progress("Getting the upscaler engine (one time, 45 MB)", done_bytes, total_bytes)
-
-            actual_sha = hasher.hexdigest().lower()
-            if actual_sha != ENGINE_SHA256.lower():
-                engine_zip_part.unlink(missing_ok=True)
-                raise ValueError("download is corrupted, try again")
+            last_err: Optional[BaseException] = None
+            for engine_url in [ENGINE_URL] + [u for u in ENGINE_MIRRORS if u != ENGINE_URL]:
+                try:
+                    req = urllib.request.Request(engine_url, headers={"User-Agent": "WallEngine/Upscaler"})
+                    with urllib.request.urlopen(req, timeout=30) as resp, open(engine_zip_part, "wb") as f_out:
+                        hasher = hashlib.sha256()
+                        total_bytes = int(resp.headers.get("Content-Length", 45474481))
+                        done_bytes = 0
+                        while True:
+                            if cancel is not None and getattr(cancel, "is_set", lambda: False)():
+                                raise Cancelled("Engine download cancelled")
+                            chunk = resp.read(256 * 1024)
+                            if not chunk:
+                                break
+                            f_out.write(chunk)
+                            hasher.update(chunk)
+                            done_bytes += len(chunk)
+                            if on_progress:
+                                on_progress("Getting the upscaler engine (one time, 45 MB)", done_bytes, total_bytes)
+                    if hasher.hexdigest().lower() != ENGINE_SHA256.lower():
+                        raise ValueError("download is corrupted, try again")
+                    last_err = None
+                    break
+                except Cancelled:
+                    raise
+                except Exception as err:
+                    last_err = err
+                    engine_zip_part.unlink(missing_ok=True)
+            if last_err is not None:
+                raise last_err
 
             engine_zip_part.replace(engine_zip)
 

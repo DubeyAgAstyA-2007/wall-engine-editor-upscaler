@@ -76,10 +76,83 @@ class _PresetGrid(QWidget):
         self._layout()
 
 
-class AppearanceTab(QWidget):
+class _ThemeTab(QWidget):
+    """Shared theme-editing, card, slider, and combo helpers for Appearance and Animations tabs."""
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self._building = True
+
+    @staticmethod
+    def _edit(fn, custom: bool = True) -> None:
+        d = copy.deepcopy(theme.theme_data())
+        fn(d)
+        if custom:
+            d["presetId"] = "custom"
+        theme.apply(d)
+
+    def _set_key(self, key, value, custom: bool = False) -> None:
+        if self._building or theme.theme_data().get(key) == value:
+            return
+        self._edit(lambda d: d.__setitem__(key, value), custom=custom)
+
+    def _card(self, title: str, lay) -> Card:
+        c = Card(title, self)
+        lay.addWidget(c)
+        return c
+
+    def _caption(self, text: str, parent) -> QLabel:
+        lb = QLabel(text, parent)
+        lb.setObjectName("caption")
+        lb.setWordWrap(True)
+        return lb
+
+    def _pair(self, parent, flow, label: str, items, key: str) -> QComboBox:
+        """label + combo kept together as one flow item. items: dict value -> shown text (or list of str)."""
+        w = QWidget(parent)
+        h = QHBoxLayout(w)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.setSpacing(8)
+        h.addWidget(QLabel(label, w))
+        cb = QComboBox(w)
+        if isinstance(items, dict):
+            for val, shown in items.items():
+                cb.addItem(shown, val)
+        else:
+            for val in items:
+                cb.addItem(val, val)
+        cb.currentIndexChanged.connect(lambda _i, k=key, b=cb: self._set_key(k, b.currentData()))
+        h.addWidget(cb)
+        flow.addWidget(w)
+        return cb
+
+    def _add_slider(self, c: Card, key: str, text: str, mn: float, mx: float, step: float, fmt: str, label_sample: str) -> None:
+        row = QHBoxLayout()
+        lb = QLabel("", c)
+        lb.setMinimumWidth(self.fontMetrics().horizontalAdvance(label_sample) + 6)
+        row.addWidget(lb)
+        sl = GradientSlider(mn, mx, step, c)
+        row.addWidget(sl, 1)
+        sl.valueChangedLive.connect(lambda v, k=key, l=lb, t=text, f=fmt: self._slider_live(k, v, l, t, f))
+        self._sliders[key] = (sl, lb, text, fmt)
+        c.body.addLayout(row)
+
+    def _slider_live(self, key, v, label, text, fmt) -> None:
+        label.setText(f"{text}: {fmt.format(v)}")
+        if not self._building:
+            theme.apply_live(key, round(float(v), 1) if key == "cornerFactor" else int(v))
+
+    @staticmethod
+    def _select(cb: QComboBox, value) -> None:
+        i = cb.findData(value)
+        if i >= 0 and i != cb.currentIndex():
+            with QSignalBlocker(cb):
+                cb.setCurrentIndex(i)
+
+
+class AppearanceTab(_ThemeTab):
+    def __init__(self, parent=None):
+        super().__init__(parent)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(8, 8, 8, 8)
         lay.setSpacing(10)
@@ -340,42 +413,22 @@ class AppearanceTab(QWidget):
         holder = QWidget(c)
         fl = FlowLayout(holder, spacing=20)
         self.oled_cb = QCheckBox("OLED Mode (Pure black)", holder)
-        self.scan_cb = QCheckBox("CRT Scanlines && Grid (Cyberpunk)", holder)
-        self.beam_cb = QCheckBox("Moving scan line (Cyberpunk)", holder)
-        for cb, key in ((self.oled_cb, "oled"), (self.scan_cb, "scanlines"), (self.beam_cb, "scanBeam")):
-            cb.toggled.connect(lambda v, k=key: self._set_key(k, bool(v)))
-            fl.addWidget(cb)
+        self.oled_cb.toggled.connect(lambda v: self._set_key("oled", bool(v)))
+        fl.addWidget(self.oled_cb)
         b.addWidget(holder)
 
         self._sliders = {}
         for key, text, mn, mx, step, fmt in (
             ("glow", "Glow", 0, 100, 1, "{:.0f}%"),
             ("cornerFactor", "Corner factor", 0.5, 2.0, 0.1, "{:.1f}x"),
-            ("scanBeamOpacity", "Scan line", 0, 100, 1, "{:.0f}%"),
         ):
-            row = QHBoxLayout()
-            lb = QLabel("", c)
-            lb.setMinimumWidth(self.fontMetrics().horizontalAdvance("Corner factor: 2.0x") + 6)
-            row.addWidget(lb)
-            sl = GradientSlider(mn, mx, step, c)
-            row.addWidget(sl, 1)
-            sl.valueChangedLive.connect(lambda v, k=key, l=lb, t=text, f=fmt: self._slider_live(k, v, l, t, f))
-            self._sliders[key] = (sl, lb, text, fmt)
-            b.addLayout(row)
+            self._add_slider(c, key, text, mn, mx, step, fmt, "Corner factor: 2.0x")
 
         holder2 = QWidget(c)
         fl2 = FlowLayout(holder2, spacing=16)
         self.hdr_cb = self._pair(holder2, fl2, "Header style:", ["collapsing", "compact", "none"], "headerStyle")
         self.case_cb = self._pair(holder2, fl2, "Label case:", ["as style", "UPPERCASE", "Normal"], "labelCase")
-        self.motion_cb = self._pair(holder2, fl2, "Animations:", ["auto", "full", "reduced", "none"], "motionStyle")
-        self.motion_cb.setToolTip("auto picks full, reduced or none from your PC (CPU cores and RAM).")
-        self.feel_cb = self._pair(holder2, fl2, "Motion:", {"SNAPPY_CYBER": "Snappy Cyber", "CALM_SPRING": "Calm Spring"}, "motionFeel")
         b.addWidget(holder2)
-
-    def _slider_live(self, key, v, label, text, fmt) -> None:
-        label.setText(f"{text}: {fmt.format(v)}")
-        if not self._building:
-            theme.apply_live(key, round(float(v), 1) if key == "cornerFactor" else int(v))
 
     def _build_io(self, lay) -> None:
         holder = QWidget(self)
@@ -444,14 +497,11 @@ class AppearanceTab(QWidget):
             for tile in self._preset_tiles:
                 tile.set_active(tile._pid == td.get("presetId"))
             for cb, key, default in ((self.style_cb, "style", "CYBERPUNK"), (self.mode_cb, "mode", "DARK"),
-                                     (self.hdr_cb, "headerStyle", "collapsing"), (self.case_cb, "labelCase", "as style"),
-                                     (self.motion_cb, "motionStyle", "auto")):
+                                     (self.hdr_cb, "headerStyle", "collapsing"), (self.case_cb, "labelCase", "as style")):
                 self._select(cb, td.get(key, default))
-            self._select(self.feel_cb, td.get("motionFeel") or getattr(t, "motionFeel", "SNAPPY_CYBER"))
-            for cb, key, default in ((self.oled_cb, "oled", False), (self.scan_cb, "scanlines", True), (self.beam_cb, "scanBeam", True)):
-                with QSignalBlocker(cb):
-                    cb.setChecked(bool(td.get(key, default)))
-            for key, default in (("glow", 75), ("cornerFactor", 1.0), ("scanBeamOpacity", 35)):
+            with QSignalBlocker(self.oled_cb):
+                self.oled_cb.setChecked(bool(td.get("oled", False)))
+            for key, default in (("glow", 75), ("cornerFactor", 1.0)):
                 sl, lb, text, fmt = self._sliders[key]
                 v = float(td.get(key, default))
                 if not sl._drag:
@@ -480,9 +530,68 @@ class AppearanceTab(QWidget):
         finally:
             self._building = was
 
-    @staticmethod
-    def _select(cb: QComboBox, value) -> None:
-        i = cb.findData(value)
-        if i >= 0 and i != cb.currentIndex():
-            with QSignalBlocker(cb):
-                cb.setCurrentIndex(i)
+
+class AnimationsTab(_ThemeTab):
+    """Settings > Animations tab: global motion level/feel, Cyberpunk background FX, UI & Library toggles."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(8, 8, 8, 8)
+        lay.setSpacing(10)
+        self._sliders: dict = {}
+
+        c = self._card("ANIMATIONS", lay)
+        b = c.body
+        holder = QWidget(c)
+        fl = FlowLayout(holder, spacing=16)
+        self.motion_cb = self._pair(holder, fl, "Animations:", ["auto", "full", "reduced", "none"], "motionStyle")
+        self.motion_cb.setToolTip("auto picks full, reduced or none from your PC (CPU cores and RAM).")
+        self.feel_cb = self._pair(holder, fl, "Motion:", {"SNAPPY_CYBER": "Snappy Cyber", "CALM_SPRING": "Calm Spring"}, "motionFeel")
+        b.addWidget(holder)
+        b.addWidget(self._caption("Animations: none turns every animation off.", c))
+
+        cb_holder = QWidget(c)
+        cb_fl = FlowLayout(cb_holder, spacing=20)
+        self.scan_cb = QCheckBox("CRT Scanlines && Grid (Cyberpunk)", cb_holder)
+        self.beam_cb = QCheckBox("Moving scan line (Cyberpunk)", cb_holder)
+        self.drift_cb = QCheckBox("Grid drift (Cyberpunk)", cb_holder)
+        self.fx_cb = QCheckBox("Button flash && shake", cb_holder)
+        self.hover_cb = QCheckBox("Library: play animated preview on hover", cb_holder)
+        self.marquee_cb = QCheckBox("Library: scroll long names on hover", cb_holder)
+        self._checks = (
+            (self.scan_cb, "scanlines"),
+            (self.beam_cb, "scanBeam"),
+            (self.drift_cb, "gridDrift"),
+            (self.fx_cb, "uiEffects"),
+            (self.hover_cb, "libHoverPreview"),
+            (self.marquee_cb, "libTitleScroll"),
+        )
+        for cb, key in self._checks:
+            cb.toggled.connect(lambda v, k=key: self._set_key(k, bool(v)))
+            cb_fl.addWidget(cb)
+        b.addWidget(cb_holder)
+
+        self._add_slider(c, "scanBeamOpacity", "Scan line", 0, 100, 1, "{:.0f}%", "Scan line: 100%")
+
+        lay.addStretch(1)
+        self._building = False
+        theme.bus.theme_changed.connect(self._sync)
+        self._sync()
+
+    def _sync(self) -> None:
+        was, self._building = self._building, True
+        try:
+            td, t = theme.theme_data(), theme.tokens()
+            self._select(self.motion_cb, td.get("motionStyle", "auto"))
+            self._select(self.feel_cb, td.get("motionFeel") or getattr(t, "motionFeel", "SNAPPY_CYBER"))
+            for cb, key in self._checks:
+                with QSignalBlocker(cb):
+                    cb.setChecked(bool(td.get(key, True)))
+            sl, lb, text, fmt = self._sliders["scanBeamOpacity"]
+            v = float(td.get("scanBeamOpacity", 35))
+            if not sl._drag:
+                sl.setValue(v)
+            lb.setText(f"{text}: {fmt.format(v)}")
+        finally:
+            self._building = was

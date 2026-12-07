@@ -39,6 +39,17 @@ def _dur_ms(attr: str, default: int) -> int:
         return default
 
 
+def _ui_effects_enabled() -> bool:
+    if _motion_level() == "none":
+        return False
+    try:
+        from weq.theme import tokens  # type: ignore
+
+        return bool(getattr(tokens(), "uiEffects", True))
+    except Exception:
+        return True
+
+
 def rise_in(widgets: Iterable[QWidget]) -> None:
     """Stagger up to 8 widgets fading/rising in over durEmphasis."""
     if _motion_level() == "none":
@@ -127,7 +138,7 @@ def decode_text(label: QLabel, final_text: str) -> None:
 
 def flash(widget: QWidget) -> None:
     """Briefly pulse widget opacity to draw attention."""
-    if widget is None or _motion_level() == "none":
+    if widget is None or not _ui_effects_enabled():
         return
     eff = widget.graphicsEffect()
     if not isinstance(eff, QGraphicsOpacityEffect):
@@ -144,7 +155,7 @@ def flash(widget: QWidget) -> None:
 
 def shake(widget: QWidget) -> None:
     """3-cycle horizontal shake on validation failure."""
-    if widget is None or _motion_level() == "none":
+    if widget is None or not _ui_effects_enabled():
         return
     base: QPoint = widget.pos()
     anim = QVariantAnimation(widget)

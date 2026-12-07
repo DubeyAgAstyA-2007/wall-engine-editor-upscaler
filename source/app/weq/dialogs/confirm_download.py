@@ -9,10 +9,11 @@ from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
     QLabel,
-    QPushButton,
     QVBoxLayout,
     QWidget,
 )
+
+from weq.widgets.simple import make_button
 
 
 class ConfirmDownloadDialog(QDialog):
@@ -55,13 +56,11 @@ class ConfirmDownloadDialog(QDialog):
         btn_row.setSpacing(8)
         btn_row.addStretch(1)
 
-        self.cancel_btn = QPushButton("Cancel", self)
-        self.cancel_btn.setProperty("variant", "secondary")
+        self.cancel_btn = make_button("Cancel", variant="secondary", parent=self)
         self.cancel_btn.clicked.connect(self.reject)
         btn_row.addWidget(self.cancel_btn)
 
-        self.download_btn = QPushButton(f"Download ({size_txt})", self)
-        self.download_btn.setProperty("variant", "primary")
+        self.download_btn = make_button(f"Download ({size_txt})", variant="primary", parent=self)
         self.download_btn.setDefault(True)
         self.download_btn.clicked.connect(self.accept)
         btn_row.addWidget(self.download_btn)

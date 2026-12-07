@@ -1,4 +1,4 @@
-"""Simple reusable PySide6 widgets."""
+"""Simple reusable PySide6 widgets owned by Gemini."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ from PySide6.QtWidgets import (
 
 
 def _get_tokens() -> Optional[object]:
-    """Return current theme tokens from weq.theme if available."""
+    """Return current theme tokens from Claude's weq.theme if available."""
     try:
         from weq.theme import tokens as _tokens  # type: ignore
 
@@ -63,7 +63,7 @@ def make_button(
     size: str = "normal",
     parent: Optional[QWidget] = None,
 ) -> QPushButton:
-    """Create a ShapeButton if available, falling back to styled QPushButton."""
+    """Create a Claude ShapeButton if available, falling back to styled QPushButton."""
     try:
         from weq.widgets import ShapeButton  # type: ignore
 
@@ -77,7 +77,7 @@ def make_button(
 
 
 def attach_background(widget: QWidget) -> Optional[QWidget]:
-    """Attach the BackgroundLayer as the bottom child of widget if available."""
+    """Attach Claude's BackgroundLayer as the bottom child of widget if available."""
     try:
         from weq.widgets import BackgroundLayer  # type: ignore
 
@@ -90,7 +90,7 @@ def attach_background(widget: QWidget) -> Optional[QWidget]:
 
 
 def apply_window_chrome(win: QWidget) -> None:
-    """Call apply_title_bar(win) if available."""
+    """Call Claude's apply_title_bar(win) if available."""
     try:
         from weq.widgets import apply_title_bar  # type: ignore
 

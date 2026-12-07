@@ -135,9 +135,9 @@ def _apply_full_theme(data: dict) -> None:
 
 
 class SettingsWindow(QMainWindow):
-    """4-tab settings window: Appearance, Locations, Upscaler, Presets."""
+    """6-tab settings window: Appearance, Animations, Locations, Upscaler, Presets, About."""
 
-    TAB_KEYS = ("appearance", "locations", "upscaler", "presets")
+    TAB_KEYS = ("appearance", "animations", "locations", "upscaler", "presets", "about")
 
     def __init__(self, main_app: Optional[Any] = None, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
@@ -181,9 +181,11 @@ class SettingsWindow(QMainWindow):
         root.addWidget(self.tabs, 1)
 
         self.tabs.addTab(self._wrap_scroll(self._build_appearance_tab()), "Appearance")
+        self.tabs.addTab(self._wrap_scroll(self._build_animations_tab()), "Animations")
         self.tabs.addTab(self._wrap_scroll(self._build_locations_tab()), "Locations")
         self.tabs.addTab(self._wrap_scroll(self._build_upscaler_tab()), "Upscaler")
         self.tabs.addTab(self._wrap_scroll(self._build_presets_tab()), "Presets")
+        self.tabs.addTab(self._wrap_scroll(self._build_about_tab()), "About")
 
         footer = QHBoxLayout()
         footer.addStretch(1)
@@ -204,6 +206,12 @@ class SettingsWindow(QMainWindow):
         from weq.settings_appearance import AppearanceTab
         self.appearance_tab = AppearanceTab()
         return self.appearance_tab
+
+    # --- Tab 2: Animations (see weq/settings_appearance.py) ---
+    def _build_animations_tab(self) -> QWidget:
+        from weq.settings_appearance import AnimationsTab
+        self.animations_tab = AnimationsTab()
+        return self.animations_tab
 
     # --- Tab 2: Locations ---
     def _build_locations_tab(self) -> QWidget:
@@ -317,6 +325,12 @@ class SettingsWindow(QMainWindow):
         from weq.settings_upscaler import UpscalerTab
         self.upscaler_tab = UpscalerTab(self.main_app)
         return self.upscaler_tab
+
+    # --- Tab 6: About (see weq/settings_about.py) ---
+    def _build_about_tab(self) -> QWidget:
+        from weq.settings_about import AboutTab
+        self.about_tab = AboutTab()
+        return self.about_tab
 
     # --- Tab 4: Presets ---
     def _build_presets_tab(self) -> QWidget:

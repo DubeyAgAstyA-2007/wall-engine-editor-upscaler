@@ -6,10 +6,9 @@ import os
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from PySide6.QtCore import QItemSelection, QItemSelectionModel, QObject, QSize, Qt, Signal
-from PySide6.QtGui import QIcon, QKeySequence, QPixmap, QShortcut, QStandardItem, QStandardItemModel
+from PySide6.QtCore import QEvent, QItemSelection, QItemSelectionModel, QModelIndex, QObject, QPersistentModelIndex, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QIcon, QImage, QKeySequence, QMovie, QPixmap, QShortcut, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
-    QCheckBox,
     QComboBox,
     QHBoxLayout,
     QLabel,
@@ -22,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 import we_settings
+from weq import theme
 from weq.widgets.glow_delegate import GlowItemDelegate
 from weq.widgets.simple import (
     LogPanel,
@@ -72,11 +72,10 @@ def _create_scan_runner(parent: QObject):
         return _FallbackScanRunner(parent)
 
 
-def _load_pixmap_bytes(path: str) -> Optional[bytes]:
-    p = Path(path)
-    if p.is_file():
-        return p.read_bytes()
-    return None
+def _load_thumb_image(path: str) -> Optional[QImage]:
+    # decode + scale in the worker thread (QImage is thread-safe) so the UI thread never stalls on big previews
+    img = QImage(path) if Path(path).is_file() else QImage()
+    return None if img.isNull() else img.scaled(160, 100, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
 
 
 class LibraryWindow(QMainWindow):
@@ -98,20 +97,32 @@ class LibraryWindow(QMainWindow):
         on_add: Optional[Callable[[list[str]], None]] = None,
         parent: Optional[QWidget] = None,
         auto_scan: bool = True,
+        hidden_only: bool = False,
     ) -> None:
         super().__init__(parent)
         self.main_app = main_app
         self.on_add = on_add
-        self.setWindowTitle("Wallpaper Library")
+        self.hidden_only = hidden_only   # True: the "Hidden wallpapers" page (lists only what the user hid)
+        self.setWindowTitle("Hidden wallpapers" if hidden_only else "Wallpaper Library")
         self.setMinimumSize(500, 440)
         self.resize(900, 680)
 
         self._bg_layer: Optional[QWidget] = None
         self._chrome_applied = False
         self._entries: list[dict[str, Any]] = []
+        self._icons: dict[str, QIcon] = {}   # thumb path -> icon, so list rebuilds never decode again
+        self._refilter = QTimer(self, singleShot=True, interval=300)   # one list rebuild per burst of scan batches
+        self._refilter.timeout.connect(self._apply_filters)
         self._runner = _create_scan_runner(self)
         self._runner.batch.connect(self._on_batch)
         self._runner.finished.connect(self._on_scan_finished)
+
+        self._hover_index: Optional[QPersistentModelIndex] = None
+        self._hover_movie: Optional[QMovie] = None
+        self._marquee_offset: int = 0
+        self._marquee_width: int = 0
+        self._marquee_timer = QTimer(self, interval=30)
+        self._marquee_timer.timeout.connect(self._tick_marquee)
 
         self._build_ui()
 
@@ -131,6 +142,84 @@ class LibraryWindow(QMainWindow):
         super().resizeEvent(event)
         if self._bg_layer is not None and self.centralWidget() is not None:
             self._bg_layer.resize(self.centralWidget().size())
+
+    def hideEvent(self, event) -> None:
+        self._set_hover(None)
+        super().hideEvent(event)
+
+    def eventFilter(self, obj, ev):
+        if hasattr(self, "list_view") and obj is self.list_view.viewport():
+            et = ev.type()
+            if et == QEvent.Type.MouseMove:
+                self._set_hover(self.list_view.indexAt(ev.position().toPoint()))
+            elif et == QEvent.Type.Leave:
+                self._set_hover(None)
+        return super().eventFilter(obj, ev)
+
+    def _set_hover(self, index: Optional[QModelIndex | QPersistentModelIndex]) -> None:
+        target = QModelIndex(index) if index is not None and index.isValid() else QModelIndex()
+        old = QModelIndex(self._hover_index) if self._hover_index is not None and self._hover_index.isValid() else QModelIndex()
+        if target == old:
+            return
+
+        if self._hover_movie is not None:
+            self._hover_movie.stop()
+            self._hover_movie.deleteLater()
+            self._hover_movie = None
+        self._marquee_timer.stop()
+        self._marquee_offset = 0
+        self._marquee_width = 0
+        self._hover_index = None
+
+        if old.isValid():
+            self.list_view.viewport().update(self.list_view.visualRect(old))
+
+        if not target.isValid():
+            return
+
+        self._hover_index = QPersistentModelIndex(target)
+        tok = theme.tokens()
+
+        if getattr(tok, "libHoverPreview", True):
+            it = target.data(Qt.ItemDataRole.UserRole) or {}
+            preview = str(it.get("preview") or "")
+            if preview.lower().endswith(".gif") and Path(preview).is_file():
+                movie = QMovie(preview, parent=self)
+                if movie.isValid():
+                    movie.jumpToFrame(0)
+                    orig = movie.frameRect().size()
+                    if orig.isValid() and not orig.isEmpty():
+                        movie.setScaledSize(orig.scaled(160, 100, Qt.AspectRatioMode.KeepAspectRatio))
+                    else:
+                        movie.setScaledSize(QSize(160, 100))
+                    movie.frameChanged.connect(self._on_hover_frame)
+                    movie.start()
+                    self._hover_movie = movie
+                else:
+                    movie.deleteLater()
+
+        if getattr(tok, "libTitleScroll", True):
+            title = str(target.data(Qt.ItemDataRole.DisplayRole) or "")
+            vr = self.list_view.visualRect(target)
+            avail = (vr.width() if vr.width() > 0 else self.list_view.gridSize().width()) - 12
+            tw = self.list_view.fontMetrics().horizontalAdvance(title)
+            if tw > avail:
+                self._marquee_width = tw
+                self._marquee_timer.start()
+
+        self.list_view.viewport().update(self.list_view.visualRect(target))
+
+    def _on_hover_frame(self, _frame: int) -> None:
+        if self._hover_index is not None and self._hover_index.isValid():
+            self.list_view.viewport().update(self.list_view.visualRect(QModelIndex(self._hover_index)))
+
+    def _tick_marquee(self) -> None:
+        if self._hover_index is None or not self._hover_index.isValid():
+            self._marquee_timer.stop()
+            return
+        period = self._marquee_width + 40
+        self._marquee_offset = (self._marquee_offset + 1) % max(1, period)
+        self.list_view.viewport().update(self.list_view.visualRect(QModelIndex(self._hover_index)))
 
     def _build_ui(self) -> None:
         page = QWidget(self)
@@ -168,9 +257,11 @@ class LibraryWindow(QMainWindow):
         self.sort_cb.currentTextChanged.connect(self._apply_filters)
         top2.addWidget(self.sort_cb)
 
-        self.show_hidden_cb = QCheckBox("Show hidden", page)
-        self.show_hidden_cb.toggled.connect(self._apply_filters)
-        top2.addWidget(self.show_hidden_cb)
+        if not self.hidden_only:
+            self.hidden_btn = make_button("Hidden wallpapers", variant="tertiary", size="small", parent=page)
+            self.hidden_btn.setToolTip("Open a page with the wallpapers you hid (right-click > Unhide there)")
+            self.hidden_btn.clicked.connect(self.open_hidden)
+            top2.addWidget(self.hidden_btn)
         top2.addStretch(1)
         root.addLayout(top2)
 
@@ -181,11 +272,15 @@ class LibraryWindow(QMainWindow):
 
         sel_bar = QHBoxLayout()
         sel_bar.setSpacing(8)
-        self.select_all_btn = make_button("Select all visible", variant="tertiary", size="small", parent=page)
-        self.select_all_btn.clicked.connect(self.select_all_visible)
+        if self.hidden_only:   # hidden page: one click puts every hidden wallpaper back in the Library
+            self.select_all_btn = make_button("Make all visible", variant="tertiary", size="small", parent=page)
+            self.select_all_btn.clicked.connect(self.make_all_visible)
+        else:
+            self.select_all_btn = make_button("Select all visible", variant="tertiary", size="small", parent=page)
+            self.select_all_btn.clicked.connect(self.select_all_visible)
         sel_bar.addWidget(self.select_all_btn)
 
-        self.select_none_btn = make_button("Select none", variant="tertiary", size="small", parent=page)
+        self.select_none_btn = make_button("Clear selection", variant="tertiary", size="small", parent=page)
         self.select_none_btn.clicked.connect(self.select_none)
         sel_bar.addWidget(self.select_none_btn)
         sel_bar.addStretch(1)
@@ -200,12 +295,19 @@ class LibraryWindow(QMainWindow):
         self.list_view.setResizeMode(QListView.ResizeMode.Adjust)
         self.list_view.setWrapping(True)
         self.list_view.setSelectionMode(QListView.SelectionMode.ExtendedSelection)
+        self.list_view.setMovement(QListView.Movement.Static)   # drag draws a selection box (File Explorer style), never moves boxes
+        self.list_view.setDragEnabled(False)
+        self.list_view.setSelectionRectVisible(True)
         self.list_view.setIconSize(QSize(160, 100))
         self.list_view.setGridSize(QSize(190, 150))
         self.list_view.setSpacing(10)
+        # solid viewport: the animated background (grid drift, scan beam) no longer forces every box to repaint each frame
         self.list_view.selectionModel().selectionChanged.connect(lambda *_: self._update_counter())
         self.list_view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.list_view.customContextMenuRequested.connect(self._show_item_menu)
+        self.list_view.setMouseTracking(True)
+        self.list_view.viewport().setMouseTracking(True)
+        self.list_view.viewport().installEventFilter(self)
         root.addWidget(self.list_view, 1)
 
         # Collapsible log
@@ -242,7 +344,8 @@ class LibraryWindow(QMainWindow):
         self.log_btn.setText("Hide Log" if vis else "Show Log")
 
     def rescan(self) -> None:
-        self._entries.clear()
+        self._entries = []   # new lists: the hidden page may share the old ones
+        self._icons = {}     # F5 picks up changed preview images
         self.model.clear()
         s = we_settings.load()
         ws = s.get("workshopDir") or ""
@@ -254,7 +357,10 @@ class LibraryWindow(QMainWindow):
 
     def _on_batch(self, batch: list[dict[str, Any]]) -> None:
         self._entries.extend(batch)
-        self._apply_filters()
+        if not self.model.rowCount():
+            self._apply_filters()       # first batch shows at once
+        elif not self._refilter.isActive():
+            self._refilter.start()
 
     def _on_scan_finished(self) -> None:
         self.status_lbl.setText(f"{len(self._entries)} wallpaper(s) found")
@@ -263,12 +369,13 @@ class LibraryWindow(QMainWindow):
     def _apply_filters(self) -> None:
         q = self.search_edit.text().strip().lower()
         t_filter = self.type_cb.currentText().lower()
-        show_hidden = self.show_hidden_cb.isChecked()
         hidden_ids = self._hidden_ids()
 
         filtered = []
         for it in self._entries:
-            if not show_hidden and (it.get("auto_hidden") or it.get("wid") in hidden_ids):
+            if it.get("auto_hidden"):   # assets/widgets (assets.json) are not wallpapers: never listed
+                continue
+            if (it.get("wid") in hidden_ids) != self.hidden_only:
                 continue
             if q and q not in str(it.get("title", "")).lower():
                 continue
@@ -279,11 +386,10 @@ class LibraryWindow(QMainWindow):
         key, newest_first = self.SORT_KEYS.get(self.sort_cb.currentText(), self.SORT_KEYS["Subscription date"])
         filtered.sort(key=key, reverse=newest_first)
 
+        self._set_hover(None)
         self.model.clear()
         for it in filtered:
             title = str(it.get("title") or it.get("name") or Path(str(it.get("path", ""))).name)
-            if it.get("wid") in hidden_ids:
-                title = f"{title} (hidden)"
             item = QStandardItem(title)
             item.setEditable(False)
             if not it.get("is_convertible", True):
@@ -291,20 +397,25 @@ class LibraryWindow(QMainWindow):
             item.setData(it, Qt.ItemDataRole.UserRole)
             self.model.appendRow(item)
             thumb = it.get("preview") or it.get("thumb") or ""
-            if thumb:
+            if thumb in self._icons:
+                item.setIcon(self._icons[thumb])
+            elif thumb:
                 _run_in_pool(
-                    _load_pixmap_bytes,
+                    _load_thumb_image,
                     str(thumb),
-                    on_done=lambda data, target=item: self._set_item_icon(target, data),
+                    on_done=lambda data, target=item, key=thumb: self._set_item_icon(target, data, key),
                 )
         self._update_counter()
 
-    def _set_item_icon(self, item: QStandardItem, data: Optional[bytes]) -> None:
-        if not data:
+    def _set_item_icon(self, item: QStandardItem, img: Optional[QImage], key: str = "") -> None:
+        if img is None:
             return
-        pm = QPixmap()
-        if pm.loadFromData(data):
-            item.setIcon(QIcon(pm.scaled(160, 100, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)))
+        if key not in self._icons:
+            self._icons[key] = QIcon(QPixmap.fromImage(img))
+        try:
+            item.setIcon(self._icons[key])
+        except RuntimeError:   # list was rebuilt meanwhile; the new item takes the cached icon
+            pass
 
     @staticmethod
     def _hidden_ids() -> set:
@@ -332,6 +443,27 @@ class LibraryWindow(QMainWindow):
             _log(f"Hid {wid}")
         we_settings.set("libraryHidden", sorted(ids))
         self._apply_filters()
+        other = self.parent() if self.hidden_only else getattr(self, "_hidden_win", None)
+        if isinstance(other, LibraryWindow):
+            other._apply_filters()   # keep the main list and the hidden page in step
+
+    def make_all_visible(self) -> None:
+        we_settings.set("libraryHidden", [])
+        _log("Unhid all wallpapers")
+        self._apply_filters()
+        if isinstance(self.parent(), LibraryWindow):
+            self.parent()._apply_filters()
+
+    def open_hidden(self) -> None:
+        win = getattr(self, "_hidden_win", None)
+        if win is None:
+            win = self._hidden_win = LibraryWindow(self.main_app, self.on_add, parent=self, auto_scan=False, hidden_only=True)
+            win._icons = self._icons   # share decoded thumbnails
+        win._entries = self._entries   # same scan results, no second scan
+        win._apply_filters()
+        win.show()
+        win.raise_()
+        win.activateWindow()
 
     def select_all_visible(self) -> None:
         """Tk: selects only the visible wallpapers that can be converted."""

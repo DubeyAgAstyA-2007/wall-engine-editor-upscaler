@@ -236,7 +236,13 @@ class UpscalerTab(QWidget):
             b.clicked.connect(lambda _=False, n=name: self._set_filter(n))
             self._filter_btns[name] = b
             fl.addWidget(b)
+        self.refresh_btn = make_button("Refresh list", variant="secondary", size="small", parent=holder)
+        self.refresh_btn.clicked.connect(self._refresh_catalogue)
+        fl.addWidget(self.refresh_btn)
         c.body.addWidget(holder)
+        self.refresh_status_lbl = self._note("", c)
+        self.refresh_status_lbl.setVisible(False)
+        c.body.addWidget(self.refresh_status_lbl)
 
         self.no_model_hint = self._note("Download a model below to start.", c, "warn")
         c.body.addWidget(self.no_model_hint)
@@ -261,6 +267,40 @@ class UpscalerTab(QWidget):
         self._filter = name
         for n, b in self._filter_btns.items():
             b.set_variant("primary" if n == name else "tertiary")
+        self.refresh_models()
+
+    def _refresh_catalogue(self) -> None:
+        self.refresh_btn.setEnabled(False)
+        self.refresh_status_lbl.setText("Checking GitHub for model list...")
+        _kind(self.refresh_status_lbl, "secondary")
+        self.refresh_status_lbl.setVisible(True)
+        run_in_pool(
+            we_upscale.sync_remote_catalogue,
+            on_done=self._on_catalogue_refreshed,
+            on_error=self._on_catalogue_error,
+        )
+
+    def _on_catalogue_refreshed(self, source: str) -> None:
+        if not shiboken6.isValid(self):
+            return
+        self.refresh_btn.setEnabled(True)
+        if source == "remote":
+            self.refresh_status_lbl.setText("Model list updated from GitHub")
+            _kind(self.refresh_status_lbl, "ok")
+        else:
+            self.refresh_status_lbl.setText("Using saved list (offline)")
+            _kind(self.refresh_status_lbl, "secondary")
+        self.refresh_status_lbl.setVisible(True)
+        self._changed()
+        self.refresh_models()
+
+    def _on_catalogue_error(self, _err) -> None:
+        if not shiboken6.isValid(self):
+            return
+        self.refresh_btn.setEnabled(True)
+        self.refresh_status_lbl.setText("Using saved list (offline)")
+        _kind(self.refresh_status_lbl, "warn")
+        self.refresh_status_lbl.setVisible(True)
         self.refresh_models()
 
     def _catalog_items(self) -> list:

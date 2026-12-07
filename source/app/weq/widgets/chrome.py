@@ -236,8 +236,8 @@ QTabWidget::pane {{ border: none; }}
 QTabBar {{ qproperty-drawBase: 0; }}
 QScrollBar:vertical {{ background: transparent; width: 10px; margin: 0; }}
 QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 0; }}
-QScrollBar::handle:vertical {{ background: transparent; border-radius: 3px; margin: 2px; min-height: 20px; }}
-QScrollBar::handle:horizontal {{ background: transparent; border-radius: 3px; margin: 2px; min-width: 20px; }}
+QScrollBar::handle:vertical {{ background: transparent; border-radius: {0 if cyber else 3}px; margin: 2px; min-height: 20px; }}
+QScrollBar::handle:horizontal {{ background: transparent; border-radius: {0 if cyber else 3}px; margin: 2px; min-width: 20px; }}
 QScrollBar[shown="true"]::handle:vertical, QScrollBar[shown="true"]::handle:horizontal {{ background: {tok.border}; }}
 QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover,
 QScrollBar::handle:vertical:pressed, QScrollBar::handle:horizontal:pressed {{ background: {tok.accent}; }}""")
@@ -358,11 +358,12 @@ class BackgroundLayer(QWidget):
         self.update()
 
     def _tick(self):
-        if theme.tokens().motionLevel != "full":
+        tok = theme.tokens()
+        if tok.motionLevel != "full":
             return
         h = max(self.height(), 10)
         sec = self._clock.elapsed() / 1000.0
-        dx = int(sec * self.DRIFT_PX_S) % self.GRID
+        dx = int(sec * self.DRIFT_PX_S) % self.GRID if getattr(tok, "gridDrift", True) else 0
         span = h + 240                        # beam travels -120 .. h+120 in 10 s, like Tk
         old_y, self._beam_y = self._beam_y, int((sec * span / 10.0) % span) - 120
         if dx != self._dx:

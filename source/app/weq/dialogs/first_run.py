@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QPushButton,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -20,6 +19,7 @@ from PySide6.QtWidgets import (
 
 import we_settings
 from weq.widgets.howto import FolderHowTo
+from weq.widgets.simple import make_button
 
 _TUTORIAL_PAGES = (
     (
@@ -152,13 +152,11 @@ class FirstRunDialog(QDialog):
         self.path_edit.textChanged.connect(self._validate)
         path_row.addWidget(self.path_edit, 1)
 
-        self.browse_btn = QPushButton("Browse...", self.folder_page)
-        self.browse_btn.setProperty("variant", "secondary")
+        self.browse_btn = make_button("Browse...", variant="secondary", parent=self.folder_page)
         self.browse_btn.clicked.connect(self._browse)
         path_row.addWidget(self.browse_btn)
 
-        self.detect_btn = QPushButton("Auto-detect", self.folder_page)
-        self.detect_btn.setProperty("variant", "secondary")
+        self.detect_btn = make_button("Auto-detect", variant="secondary", parent=self.folder_page)
         self.detect_btn.clicked.connect(self._autodetect)
         path_row.addWidget(self.detect_btn)
         folder_lay.addLayout(path_row)
@@ -172,30 +170,25 @@ class FirstRunDialog(QDialog):
 
         btn_row = QHBoxLayout()
         btn_row.setSpacing(8)
-        self.quit_btn = QPushButton("Quit", self)
-        self.quit_btn.setProperty("variant", "secondary")
+        self.quit_btn = make_button("Quit", variant="secondary", parent=self)
         self.quit_btn.clicked.connect(self._on_quit)
         btn_row.addWidget(self.quit_btn)
 
         btn_row.addStretch(1)
 
-        self.skip_btn = QPushButton("Skip tutorial", self)
-        self.skip_btn.setProperty("variant", "tertiary")
+        self.skip_btn = make_button("Skip tutorial", variant="tertiary", parent=self)
         self.skip_btn.clicked.connect(lambda: self._go(self.stack.indexOf(self.folder_page)))
         btn_row.addWidget(self.skip_btn)
 
-        self.back_btn = QPushButton("Back", self)
-        self.back_btn.setProperty("variant", "secondary")
+        self.back_btn = make_button("Back", variant="secondary", parent=self)
         self.back_btn.clicked.connect(lambda: self._go(self.stack.currentIndex() - 1))
         btn_row.addWidget(self.back_btn)
 
-        self.next_btn = QPushButton("Next", self)
-        self.next_btn.setProperty("variant", "primary")
+        self.next_btn = make_button("Next", variant="primary", parent=self)
         self.next_btn.clicked.connect(lambda: self._go(self.stack.currentIndex() + 1))
         btn_row.addWidget(self.next_btn)
 
-        self.save_btn = QPushButton("Save && Continue", self)   # && shows a literal &
-        self.save_btn.setProperty("variant", "primary")
+        self.save_btn = make_button("Save && Continue", variant="primary", parent=self)   # && shows a literal &
         self.save_btn.setDefault(True)
         self.save_btn.clicked.connect(self._on_save)
         btn_row.addWidget(self.save_btn)

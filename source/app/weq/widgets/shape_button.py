@@ -53,15 +53,12 @@ class ShapeButton(QPushButton):
         self.setProperty("variant", variant)
         self.update()
 
-    def _glow_layers(self, tok, hover: bool) -> int:
+    def _glow_strength(self, tok, hover: bool) -> float:
+        # every enabled Cyberpunk button's border glows, scaled by the Glow slider; brighter on hover/focus/primary
         if tok.style != "CYBERPUNK" or tok.glowStrength <= 0 or not self.isEnabled():
-            return 0
-        v = self.property("variant") or "secondary"
-        if v == "primary":
-            return max(2, round(tok.glowLayers * tok.glowStrength))
-        if hover or self.hasFocus():
-            return max(2, round(tok.glowLayers * tok.glowStrength * 0.7))
-        return 0
+            return 0.0
+        lit = hover or self.hasFocus() or self.property("variant") == "primary"
+        return tok.glowStrength * (1.0 if lit else 0.85)
 
     def _margin(self) -> int:
         t = theme.tokens()
@@ -113,7 +110,7 @@ class ShapeButton(QPushButton):
             glow = tok.accent
         elif v == "danger":
             fill = bl(tok.background, tok.danger, 0.3) if down else bl(bl(tok.text, tok.danger, 0.15), tok.danger, t)
-            fg, bd, glow = tok.text, tok.danger, tok.danger
+            fg, bd, glow = we_theme.get_on_accent(fill), tok.danger, tok.danger   # readable on the red fill in light and dark
         elif v == "tertiary":
             fill = bl(tok.surfaceVariant, tok.background, t) if hov else None
             fg = tok.text if hov else tok.textSecondary
@@ -135,23 +132,30 @@ class ShapeButton(QPushButton):
         tok = theme.tokens()
         fill, border, fg, glow_col = self._colors(tok)
         hov = self.underMouse() and self.isEnabled()
-        layers = self._glow_layers(tok, hov)
+        gs = self._glow_strength(tok, hov)
+        glow_c = glow_col or border   # neon accent, not the dim resting border
         m = self._margin()
         rect = QRectF(self.rect()).adjusted(m, m, -m, -m)
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing, True)
         path = shape_path(rect, tok)
-        if layers and glow_col:
-            base = 0.52 if (hov or self.hasFocus() or self.property("variant") == "primary") else 0.45
-            for layer in range(layers, 0, -1):
-                a = (1.0 - layer / (layers + 1)) * base
-                p.setPen(QPen(_a(glow_col, a), 1))
+        if gs and glow_c:   # outer halo in the margin
+            for layer in range(m, 0, -1):
+                p.setPen(QPen(_a(glow_c, (1.0 - layer / (m + 1)) * 0.95 * gs), 1))
                 p.setBrush(Qt.NoBrush)
                 p.drawPath(shape_path(rect.adjusted(-layer, -layer, layer, layer), tok, extra=layer))
         if fill:
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(fill))
             p.drawPath(path)
+        if gs and glow_c:   # inner glow: the border light bleeds inward, so the edge itself looks lit
+            p.save()
+            p.setClipPath(path)
+            p.setBrush(Qt.NoBrush)
+            for width, alpha in ((10.0, 0.10), (6.0, 0.18), (3.0, 0.32)):
+                p.setPen(QPen(_a(glow_c, alpha * gs), width))
+                p.drawPath(path)
+            p.restore()
         if border:
             p.setPen(QPen(QColor(border), 1.5 if (hov or self.hasFocus()) else tok.borderWidth))
             p.setBrush(Qt.NoBrush)

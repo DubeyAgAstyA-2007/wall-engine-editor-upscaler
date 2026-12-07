@@ -6,7 +6,9 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QScrollArea, QVBoxLayout, QWidget
+
+from weq.widgets.simple import make_button
 
 STEPS = (
     "Open Steam and go to your Library. Click the wallpaper app to open its page.",
@@ -53,8 +55,7 @@ class FolderHowTo(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
-        self.toggle = QPushButton("Show me how, with pictures", self)
-        self.toggle.setProperty("variant", "secondary")     # a real button, so people notice it
+        self.toggle = make_button("Show me how, with pictures", variant="secondary", parent=self)
         self.toggle.setCursor(Qt.PointingHandCursor)
         self.toggle.clicked.connect(lambda: self._toggled(not self.scroll.isVisible()))
         lay.addWidget(self.toggle, 0, Qt.AlignLeft)

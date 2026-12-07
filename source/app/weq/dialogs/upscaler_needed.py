@@ -9,10 +9,11 @@ from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
     QLabel,
-    QPushButton,
     QVBoxLayout,
     QWidget,
 )
+
+from weq.widgets.simple import make_button
 
 
 def _log(msg: str) -> None:
@@ -75,25 +76,25 @@ class UpscalerNeededDialog(QDialog):
         btn_row.setSpacing(8)
         btn_row.addStretch(1)
 
-        self.cancel_btn = QPushButton("Cancel", self)
-        self.cancel_btn.setProperty("variant", "tertiary")
+        self.cancel_btn = make_button("Cancel", variant="tertiary", parent=self)
         self.cancel_btn.clicked.connect(self._on_cancel)
         btn_row.addWidget(self.cancel_btn)
 
-        self.keep_btn = QPushButton("Keep original size", self)
-        self.keep_btn.setProperty("variant", "secondary")
+        self.keep_btn = make_button("Keep original size", variant="secondary", parent=self)
         self.keep_btn.clicked.connect(self._on_original)
         btn_row.addWidget(self.keep_btn)
 
         if missing != "gpu":
-            self.upscale_btn = QPushButton("Open Upscaler settings", self)
-            self.upscale_btn.setProperty("variant", "primary")
+            self.upscale_btn = make_button("Open Upscaler settings", variant="primary", parent=self)
             self.upscale_btn.setDefault(True)
             self.upscale_btn.clicked.connect(self._on_upscale)
             btn_row.addWidget(self.upscale_btn)
         else:
             self.upscale_btn = None
-            self.keep_btn.setProperty("variant", "primary")
+            if hasattr(self.keep_btn, "set_variant"):
+                self.keep_btn.set_variant("primary")
+            else:
+                self.keep_btn.setProperty("variant", "primary")
             self.keep_btn.setDefault(True)
 
         root.addLayout(btn_row)
