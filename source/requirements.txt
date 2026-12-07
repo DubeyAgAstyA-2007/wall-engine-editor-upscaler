@@ -1,6 +1,6 @@
 # Python 3.11 on Windows 10/11
 PySide6>=6.7
-Pillow>=10.0
+Pillow>=13.0.0
 numpy>=1.26
 onnxruntime>=1.17
 
