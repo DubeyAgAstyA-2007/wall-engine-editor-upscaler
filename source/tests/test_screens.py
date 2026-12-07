@@ -96,7 +96,7 @@ class TestScreens(unittest.TestCase):
 
     def test_settings_window(self) -> None:
         win = SettingsWindow()
-        for idx, tab_name in enumerate(("appearance", "locations", "upscaler", "presets")):
+        for idx, tab_name in enumerate(("appearance", "animations", "locations", "upscaler", "presets")):
             win.select_tab(tab_name)
             _measure_and_capture(win, f"settings_{tab_name}")
             self.assertEqual(win.tabs.currentIndex(), idx)

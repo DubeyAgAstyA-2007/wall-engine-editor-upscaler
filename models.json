@@ -2,7 +2,7 @@
   "_help": "Edit this file on GitHub to change model names, descriptions and download links. files: a file name (downloaded from the 'urls' entry for its source, checked against 'hashes'), or [name, https link, sha256, size in bytes]. The app reads it at start-up.",
   "version": 1,
   "engine": {
-    "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip",
+    "url": "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/realesrgan-ncnn-vulkan-20220424-windows.zip",
     "sha256": "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d"
   },
   "ffmpeg": {
@@ -10,10 +10,14 @@
     "sha256_url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256"
   },
   "urls": {
-    "upscayl": "https://raw.githubusercontent.com/upscayl/upscayl/a00d55fee90e0f9435d5eaa86e76700df8199af8/resources/models/{filename}",
-    "custom": "https://raw.githubusercontent.com/upscayl/custom-models/4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef/models/{filename}"
+    "upscayl": "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/{filename}",
+    "custom": "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/{filename}",
+    "lama": "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/{filename}"
   },
   "mirrors": {
+    "lama": [
+      "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/{filename}"
+    ],
     "upscayl": [
       "https://raw.githubusercontent.com/upscayl/upscayl/a00d55fee90e0f9435d5eaa86e76700df8199af8/resources/models/{filename}",
       "https://cdn.jsdelivr.net/gh/upscayl/upscayl@a00d55fee90e0f9435d5eaa86e76700df8199af8/resources/models/{filename}",
@@ -258,7 +262,7 @@
       "files": [
         [
           "lama_fp32.onnx",
-          "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx",
+          "https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/releases/latest/download/lama_fp32.onnx",
           "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
           208044816
         ]

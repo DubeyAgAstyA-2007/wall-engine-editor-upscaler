@@ -92,8 +92,8 @@ class AppearanceTests(unittest.TestCase):
         n = sum(len(r) for _, r in __import__("weq.settings_appearance", fromlist=["x"]).ROLE_GROUPS)
         self.assertEqual(len(self.a._role_widgets), n)
         self.assertTrue(set(self.a._role_widgets) <= set(we_theme.ROLE_NAMES))
-        self.a._set_role("text", "#102030")
-        self.assertEqual(theme.tokens().colors["text"], "#102030")
+        self.a._set_role("text", "#e0e8f0")
+        self.assertEqual(theme.tokens().colors["text"], "#e0e8f0")
         self.a.reset_roles_btn.click()
         self.assertEqual(theme.theme_data()["roles"], {})
 

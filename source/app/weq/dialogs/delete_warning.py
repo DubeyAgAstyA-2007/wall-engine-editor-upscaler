@@ -10,10 +10,11 @@ from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
     QLabel,
-    QPushButton,
     QVBoxLayout,
     QWidget,
 )
+
+from weq.widgets.simple import make_button
 
 
 def _log(msg: str) -> None:
@@ -64,7 +65,7 @@ class DeleteWarningDialog(QDialog):
         root.addWidget(msg)
 
         if titles:
-            preview = "\n".join(f"• {t}" for t in titles[:6])
+            preview = "\n".join(f"▪ {t}" for t in titles[:6])
             if len(titles) > 6:
                 preview += f"\n…and {len(titles) - 6} more"
             titles_lbl = QLabel(preview, self)
@@ -81,13 +82,11 @@ class DeleteWarningDialog(QDialog):
         btn_row.setSpacing(8)
         btn_row.addStretch(1)
 
-        self.delete_btn = QPushButton("Delete anyway", self)
-        self.delete_btn.setProperty("variant", "danger")
+        self.delete_btn = make_button("Delete anyway", variant="danger", parent=self)
         self.delete_btn.clicked.connect(self._on_delete)
         btn_row.addWidget(self.delete_btn)
 
-        self.keep_btn = QPushButton("Keep original", self)
-        self.keep_btn.setProperty("variant", "primary")
+        self.keep_btn = make_button("Keep original", variant="primary", parent=self)
         self.keep_btn.setDefault(True)
         self.keep_btn.clicked.connect(self._on_keep)
         btn_row.addWidget(self.keep_btn)

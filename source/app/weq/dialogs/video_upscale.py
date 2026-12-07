@@ -10,10 +10,11 @@ from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
     QLabel,
-    QPushButton,
     QVBoxLayout,
     QWidget,
 )
+
+from weq.widgets.simple import make_button
 
 
 def _log(msg: str) -> None:
@@ -87,13 +88,11 @@ class VideoUpscaleDialog(QDialog):
         btn_row.setSpacing(8)
         btn_row.addStretch(1)
 
-        self.skip_btn = QPushButton("Keep original size", self)
-        self.skip_btn.setProperty("variant", "secondary")
+        self.skip_btn = make_button("Keep original size", variant="secondary", parent=self)
         self.skip_btn.clicked.connect(self._on_skip)
         btn_row.addWidget(self.skip_btn)
 
-        self.upscale_btn = QPushButton("Upscale", self)
-        self.upscale_btn.setProperty("variant", "primary")
+        self.upscale_btn = make_button("Upscale", variant="primary", parent=self)
         self.upscale_btn.setDefault(True)
         self.upscale_btn.clicked.connect(self._on_upscale)
         btn_row.addWidget(self.upscale_btn)

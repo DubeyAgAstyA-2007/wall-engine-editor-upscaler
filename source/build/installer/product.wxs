@@ -47,6 +47,31 @@
       </Component>
     </DirectoryRef>
 
+    <!-- AI models picked on the Models page: written as HKCU\Software\WallEngine\PendingModels\<model id>; the app downloads them
+         from our GitHub release on first start and removes each value once it is installed. -->
+    <Property Id="M_GENERAL" Value="1" Secure="yes" />
+    <Property Id="M_ANIME" Secure="yes" />
+    <Property Id="M_ANIMEVID" Secure="yes" />
+    <Property Id="M_LITE" Secure="yes" />
+    <Property Id="M_ULTRASHARP" Secure="yes" />
+    <Property Id="M_HIFI" Secure="yes" />
+    <Property Id="M_REMACRI" Secure="yes" />
+    <Property Id="M_ULTRAMIX" Secure="yes" />
+    <Property Id="M_LSDIR" Secure="yes" />
+    <Property Id="M_LAMA" Secure="yes" />
+    <ComponentGroup Id="PendingModels" Directory="INSTALLFOLDER">
+      <Component Id="PmGeneral" Guid="*"><Condition>M_GENERAL</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="realesrgan-x4plus" Type="string" Value="1" KeyPath="yes" /></Component>
+      <Component Id="PmAnime" Guid="*"><Condition>M_ANIME</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="realesrgan-x4plus-anime" Type="string" Value="1" KeyPath="yes" /></Component>
+      <Component Id="PmAnimeVid" Guid="*"><Condition>M_ANIMEVID</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="realesr-animevideov3" Type="string" Value="1" KeyPath="yes" /></Component>
+      <Component Id="PmLite" Guid="*"><Condition>M_LITE</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="upscayl-lite-4x" Type="string" Value="1" KeyPath="yes" /></Component>
+      <Component Id="PmUltraSharp" Guid="*"><Condition>M_ULTRASHARP</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="ultrasharp-4x" Type="string" Value="1" KeyPath="yes" /></Component>
+      <Component Id="PmHifi" Guid="*"><Condition>M_HIFI</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="high-fidelity-4x" Type="string" Value="1" KeyPath="yes" /></Component>
+      <Component Id="PmRemacri" Guid="*"><Condition>M_REMACRI</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="remacri-4x" Type="string" Value="1" KeyPath="yes" /></Component>
+      <Component Id="PmUltramix" Guid="*"><Condition>M_ULTRAMIX</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="ultramix-balanced-4x" Type="string" Value="1" KeyPath="yes" /></Component>
+      <Component Id="PmLsdir" Guid="*"><Condition>M_LSDIR</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="4xLSDIRCompactC3" Type="string" Value="1" KeyPath="yes" /></Component>
+      <Component Id="PmLama" Guid="*"><Condition>M_LAMA</Condition><RegistryValue Root="HKCU" Key="Software\WallEngine\PendingModels" Name="lama-fp32" Type="string" Value="1" KeyPath="yes" /></Component>
+    </ComponentGroup>
+
     <!-- Shortcut choices (page after the install folder): Start menu on by default, Desktop off. Taskbar pinning is not possible from an installer on Windows 10/11. -->
     <Property Id="ADD_STARTMENU" Value="1" Secure="yes" />
     <Property Id="ADD_DESKTOP" Secure="yes" />
@@ -57,6 +82,7 @@
         <ComponentRef Id="StartMenuShortcut" />
         <Condition Level="0">NOT ADD_STARTMENU</Condition>
       </Feature>
+      <ComponentGroupRef Id="PendingModels" />
       <Feature Id="DesktopFeat" Title="Desktop shortcut" Level="0" Display="hidden">
         <ComponentRef Id="DesktopShortcut" />
         <Condition Level="1">ADD_DESKTOP</Condition>
@@ -77,6 +103,34 @@
           <Publish Event="NewDialog" Value="InstallDirDlg">1</Publish>
         </Control>
         <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Event="NewDialog" Value="ModelsDlg">1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg">1</Publish>
+        </Control>
+      </Dialog>
+
+      <Dialog Id="ModelsDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}AI models" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="Pick the upscaling models to download from GitHub when the app first starts." />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="CGeneral" Type="CheckBox" X="20" Y="52" Width="165" Height="16" Property="M_GENERAL" CheckBoxValue="1" Text="General - any picture (64 MB)" />
+        <Control Id="CAnime" Type="CheckBox" X="20" Y="70" Width="165" Height="16" Property="M_ANIME" CheckBoxValue="1" Text="Anime / drawn art (17 MB)" />
+        <Control Id="CAnimeVid" Type="CheckBox" X="20" Y="88" Width="165" Height="16" Property="M_ANIMEVID" CheckBoxValue="1" Text="Animated video (4 MB)" />
+        <Control Id="CLite" Type="CheckBox" X="20" Y="106" Width="165" Height="16" Property="M_LITE" CheckBoxValue="1" Text="Lite - basic hardware (3 MB)" />
+        <Control Id="CLsdir" Type="CheckBox" X="20" Y="124" Width="165" Height="16" Property="M_LSDIR" CheckBoxValue="1" Text="Real-life video (2 MB)" />
+        <Control Id="CUltraSharp" Type="CheckBox" X="190" Y="52" Width="170" Height="16" Property="M_ULTRASHARP" CheckBoxValue="1" Text="Ultra Sharp - 3D/games (34 MB)" />
+        <Control Id="CHifi" Type="CheckBox" X="190" Y="70" Width="170" Height="16" Property="M_HIFI" CheckBoxValue="1" Text="High Fidelity - photos (34 MB)" />
+        <Control Id="CRemacri" Type="CheckBox" X="190" Y="88" Width="170" Height="16" Property="M_REMACRI" CheckBoxValue="1" Text="Remacri - landscapes (34 MB)" />
+        <Control Id="CUltramix" Type="CheckBox" X="190" Y="106" Width="170" Height="16" Property="M_ULTRAMIX" CheckBoxValue="1" Text="Ultramix Balanced (34 MB)" />
+        <Control Id="CLama" Type="CheckBox" X="190" Y="124" Width="170" Height="16" Property="M_LAMA" CheckBoxValue="1" Text="Ultrawide AI fill (208 MB)" />
+        <Control Id="LaterNote" Type="Text" X="20" Y="152" Width="340" Height="44" Transparent="yes" NoPrefix="yes" Text="You can skip any of these: every other model can be downloaded later in the app under Settings &gt; Upscaler, where new models also appear when they are added. The first upscaling model also fetches the upscaler engine once (45 MB)." />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="ShortcutsDlg">1</Publish>
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
           <Publish Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
         </Control>
         <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
@@ -86,7 +140,7 @@
 
       <!-- InstallDirDlg Next goes here first; later NewDialog events win over the built-in VerifyReadyDlg one -->
       <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="ShortcutsDlg" Order="5">WIXUI_INSTALLDIR_VALID="1"</Publish>
-      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="ShortcutsDlg" Order="3">NOT Installed</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="ModelsDlg" Order="3">NOT Installed</Publish>
     </UI>
   </Product>
 </Wix>

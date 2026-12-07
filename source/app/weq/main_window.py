@@ -19,6 +19,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QApplication,
     QButtonGroup,
     QCheckBox,
     QComboBox,
@@ -113,7 +114,7 @@ def _make_card(title: Optional[str] = None, parent: Optional[QWidget] = None) ->
 
 
 class _FallbackQueueModel(QAbstractListModel):
-    """Stand-in QueueModel used only if weq.queue_model is not yet present."""
+    """Stand-in QueueModel used only if Claude's weq.queue_model is not yet present."""
 
     changed = Signal()
 
@@ -407,7 +408,7 @@ class MainWindow(QMainWindow):
             parent=mode_holder,
         )
         self.mode_both_btn = make_button(
-            "Resolution + size",
+            "Resolution + size (experimental)",
             variant="primary" if self._mode == "both" else "secondary",
             size="small",
             parent=mode_holder,
@@ -416,6 +417,16 @@ class MainWindow(QMainWindow):
         mode_row.addWidget(self.mode_size_btn)
         mode_row.addWidget(self.mode_both_btn)
         o_lay.addWidget(mode_holder)
+        self.both_warn_lbl = QLabel(
+            "⚠ EXPERIMENTAL: Resolution + size is still being tested. Results can be blurrier, larger or "
+            "slower than expected, and some wallpapers may not convert. Check the converted wallpaper before "
+            "relying on it, or use Adjust resolution / Adjust size instead.",
+            self.opts_card,
+        )
+        self.both_warn_lbl.setObjectName("warn")
+        self.both_warn_lbl.setWordWrap(True)
+        self.both_warn_lbl.setVisible(self._mode == "both")
+        o_lay.addWidget(self.both_warn_lbl)
 
         # Resolution & Size grid
         self.rs_grid = QGridLayout()
@@ -648,6 +659,14 @@ class MainWindow(QMainWindow):
             self._chrome_applied = True
             apply_window_chrome(self)
 
+    def closeEvent(self, event) -> None:
+        super().closeEvent(event)
+        if not event.isAccepted():
+            return
+        for w in list(QApplication.topLevelWidgets()):
+            if w is not self and w.isVisible():
+                w.close()
+
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         if self._bg_layer is not None and self.centralWidget() is not None:
@@ -706,6 +725,7 @@ class MainWindow(QMainWindow):
 
         self.upscale_box.setVisible(show_res)
         self.tex_box.setVisible(show_size)
+        self.both_warn_lbl.setVisible(self._mode == "both")
 
         for btn, active in (
             (self.mode_res_btn, self._mode == "res"),
@@ -783,7 +803,7 @@ class MainWindow(QMainWindow):
         if self._mode == "res":
             res_txt = f"{r_val[0]} x {r_val[1]}" if r_val else "Original size"
             up_txt = "AI upscaling ON" if self.upscale_cb.isChecked() else "AI upscaling OFF"
-            self.opts_hint_lbl.setText(f"{res_txt} • {up_txt}")
+            self.opts_hint_lbl.setText(f"{res_txt} ▪ {up_txt}")
         elif self._mode == "both":
             self.opts_hint_lbl.setText(
                 "Shrinks as much as needed to fit the size limit but never goes below the chosen resolution. "
@@ -793,7 +813,7 @@ class MainWindow(QMainWindow):
         else:
             size_txt = f"max {s_val} MB" if s_val else "no size limit"
             tex_txt = ".tex copies counted" if self._tex_copy() else "converted files only"
-            self.opts_hint_lbl.setText(f"{size_txt} • {tex_txt}")
+            self.opts_hint_lbl.setText(f"{size_txt} ▪ {tex_txt}")
 
     def _refresh_preset_chips(self) -> None:
         for btn in self._preset_buttons:

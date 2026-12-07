@@ -1,6 +1,6 @@
 # AI models, licenses and credits
 
-**No model files are stored in this repository.** The app downloads each one directly from its official source. Every model below belongs to its author. This page only names them, credits them and links to their official pages.
+**No model files are stored in the git repository.** Unchanged copies of the files below (plus the Real-ESRGAN ncnn engine zip) are attached to each [GitHub release](../../releases/latest) so the app can download them from one place; if that fails it falls back to the official source. Every file is checked against a fixed size and hash. Every model belongs to its author and keeps its own license, listed below with the official page.
 
 The same data, in machine-readable form, is in [`models.json`](models.json) (fields `author`, `license`, `page`). The app reads that file at start-up.
 

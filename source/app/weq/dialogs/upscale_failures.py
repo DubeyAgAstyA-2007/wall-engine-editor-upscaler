@@ -20,6 +20,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from weq.widgets.simple import make_button
+
 
 class UpscaleFailuresWindow(QDialog):
     """Non-modal QDialog showing pictures that failed upscaling with Open folder buttons."""
@@ -81,9 +83,7 @@ class UpscaleFailuresWindow(QDialog):
                 folder_lbl.setWordWrap(True)
                 top.addWidget(folder_lbl, 1)
 
-                open_btn = QPushButton("Open folder", card)
-                open_btn.setProperty("variant", "secondary")
-                open_btn.setProperty("size", "small")
+                open_btn = make_button("Open folder", variant="secondary", size="small", parent=card)
                 open_btn.clicked.connect(lambda _=False, p=str(folder): self._open_folder(p))
                 self.open_folder_buttons.append(open_btn)
                 top.addWidget(open_btn)
@@ -95,9 +95,9 @@ class UpscaleFailuresWindow(QDialog):
                     if isinstance(entry, dict):
                         name = entry.get("name") or entry.get("file") or str(entry)
                         reason = entry.get("error") or entry.get("reason") or ""
-                        txt = f"• {name}" + (f" — {reason}" if reason else "")
+                        txt = f"▪ {name}" + (f" — {reason}" if reason else "")
                     else:
-                        txt = f"• {entry}"
+                        txt = f"▪ {entry}"
                     row_lbl = QLabel(txt, card)
                     row_lbl.setObjectName("secondary")
                     row_lbl.setWordWrap(True)
@@ -115,8 +115,7 @@ class UpscaleFailuresWindow(QDialog):
         footer.addWidget(self.count_lbl)
         footer.addStretch(1)
 
-        self.close_btn = QPushButton("Close", self)
-        self.close_btn.setProperty("variant", "primary")
+        self.close_btn = make_button("Close", variant="primary", parent=self)
         self.close_btn.clicked.connect(self.close)
         footer.addWidget(self.close_btn)
         root.addLayout(footer)

@@ -222,6 +222,10 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "labelCase": "as style",
         "motionStyle": "auto",
         "scanlines": True,
+        "gridDrift": True,
+        "uiEffects": True,
+        "libHoverPreview": True,
+        "libTitleScroll": True,
         "roles": {},
     },
     "cyberpunk_night_city": {
@@ -238,6 +242,10 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "labelCase": "as style",
         "motionStyle": "auto",
         "scanlines": True,
+        "gridDrift": True,
+        "uiEffects": True,
+        "libHoverPreview": True,
+        "libTitleScroll": True,
         "roles": {},
     },
     "cyberpunk_matrix": {
@@ -254,6 +262,10 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "labelCase": "as style",
         "motionStyle": "auto",
         "scanlines": True,
+        "gridDrift": True,
+        "uiEffects": True,
+        "libHoverPreview": True,
+        "libTitleScroll": True,
         "roles": {},
     },
     "one_ui_calm_dark": {
@@ -270,6 +282,10 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "labelCase": "as style",
         "motionStyle": "auto",
         "scanlines": False,
+        "gridDrift": True,
+        "uiEffects": True,
+        "libHoverPreview": True,
+        "libTitleScroll": True,
         "roles": {},
     },
     "one_ui_pure_light": {
@@ -286,6 +302,10 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "labelCase": "as style",
         "motionStyle": "auto",
         "scanlines": False,
+        "gridDrift": True,
+        "uiEffects": True,
+        "libHoverPreview": True,
+        "libTitleScroll": True,
         "roles": {},
     },
     "one_ui_oled_night": {
@@ -302,6 +322,10 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "labelCase": "as style",
         "motionStyle": "auto",
         "scanlines": False,
+        "gridDrift": True,
+        "uiEffects": True,
+        "libHoverPreview": True,
+        "libTitleScroll": True,
         "roles": {},
     },
     # Web designer presets (synced with web cyber-theme-editor.js)
@@ -319,6 +343,10 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "labelCase": "as style",
         "motionStyle": "auto",
         "scanlines": True,
+        "gridDrift": True,
+        "uiEffects": True,
+        "libHoverPreview": True,
+        "libTitleScroll": True,
         "roles": {"accentAlt": "#00cc44"},
     },
     "synthwave": {
@@ -335,6 +363,10 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "labelCase": "as style",
         "motionStyle": "auto",
         "scanlines": True,
+        "gridDrift": True,
+        "uiEffects": True,
+        "libHoverPreview": True,
+        "libTitleScroll": True,
         "roles": {"background": "#120b24", "surface": "#1c1333", "card": "#1c1333", "accentAlt": "#00f0ff"},
     },
     "tokyo_night": {
@@ -351,6 +383,10 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "labelCase": "as style",
         "motionStyle": "auto",
         "scanlines": False,
+        "gridDrift": True,
+        "uiEffects": True,
+        "libHoverPreview": True,
+        "libTitleScroll": True,
         "roles": {"background": "#1a1b26", "surface": "#24283b", "card": "#24283b"},
     },
     "monochrome": {
@@ -367,6 +403,10 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "labelCase": "as style",
         "motionStyle": "auto",
         "scanlines": True,
+        "gridDrift": True,
+        "uiEffects": True,
+        "libHoverPreview": True,
+        "libTitleScroll": True,
         "roles": {"accentAlt": "#aaaaaa"},
     },
     "nord": {
@@ -383,6 +423,10 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "labelCase": "as style",
         "motionStyle": "auto",
         "scanlines": False,
+        "gridDrift": True,
+        "uiEffects": True,
+        "libHoverPreview": True,
+        "libTitleScroll": True,
         "roles": {"background": "#2e3440", "surface": "#3b4252", "card": "#3b4252"},
     },
     "amber_crt": {
@@ -399,6 +443,10 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "labelCase": "as style",
         "motionStyle": "auto",
         "scanlines": True,
+        "gridDrift": True,
+        "uiEffects": True,
+        "libHoverPreview": True,
+        "libTitleScroll": True,
         "roles": {"accentAlt": "#ff8000"},
     },
 }
@@ -418,6 +466,10 @@ DEFAULT_THEME: Dict[str, Any] = {
     "labelCase": "as style",
     "motionStyle": "auto",
     "scanlines": True,
+    "gridDrift": True,
+    "uiEffects": True,
+    "libHoverPreview": True,
+    "libTitleScroll": True,
     "roles": {},
 }
 
@@ -631,6 +683,8 @@ class Tokens:
         if isinstance(user_roles, dict):
             for role, val in user_roles.items():
                 if role in ROLE_NAMES and isinstance(val, str) and val.startswith("#"):
+                    if not self._role_fits_mode(role, val):
+                        continue   # e.g. a dark preset background in light mode would leave dark text on dark
                     base_palette[role] = val
 
         # Populate colour attributes
@@ -659,6 +713,18 @@ class Tokens:
             self.border = blend(self.accent, self.border, 0.18)
             for k in ("background", "surface", "surfaceVariant", "card", "border"):
                 self.colors[k] = getattr(self, k)
+
+        # readability pass for every style/mode/custom colour: neon on light, navy on dark, grey custom text...
+        def readable(fg: str, target: float) -> str:
+            for bg in (self.card, self.background, self.surface):
+                fg = ensure_contrast(fg, bg, target)
+            return fg
+        self.text = readable(self.text, 4.5)
+        self.textSecondary = readable(self.textSecondary, 4.5)
+        self.accent = readable(self.accent, 3.0)
+        self.accentAlt = readable(self.accentAlt, 3.0)
+        for k in ("text", "textSecondary", "accent"):
+            self.colors[k] = getattr(self, k)
 
         self.success = base_palette["success"]
         self.warning = base_palette["warning"]
@@ -777,12 +843,29 @@ class Tokens:
         if mf not in ("SNAPPY_CYBER", "CALM_SPRING"):
             mf = "SNAPPY_CYBER" if self.style == "CYBERPUNK" else "CALM_SPRING"
         self.scanBeam = bool(raw_dict.get("scanBeam", True))
+        on = self.motionLevel != "none"
+        self.gridDrift = on and bool(raw_dict.get("gridDrift", True))
+        self.uiEffects = on and bool(raw_dict.get("uiEffects", True))
+        self.libHoverPreview = on and bool(raw_dict.get("libHoverPreview", True))
+        self.libTitleScroll = on and bool(raw_dict.get("libTitleScroll", True))
         try:
             self.scanBeamOpacity = max(0, min(100, int(raw_dict.get("scanBeamOpacity", 35))))
         except (TypeError, ValueError):
             self.scanBeamOpacity = 35
         self.motionFeel = mf
         self.durMicro, self.durStd, self.durEmphasis, self.durStagger, self.durPulse = 120, 240, 420, 50, 2400
+
+    _SURFACE_ROLES = ("background", "surface", "surfaceVariant", "card", "border", "divider")
+
+    def _role_fits_mode(self, role: str, val: str) -> bool:
+        """A colour override only applies in the mode it was made for (dark surfaces / light text in dark mode)."""
+        if role not in self._SURFACE_ROLES:
+            return True   # text/accent overrides are kept and made readable by the contrast pass
+        try:
+            light = contrast(val, "#000000") > contrast(val, "#ffffff")
+        except Exception:
+            return True
+        return light != self.is_dark
 
     def format_label(self, text: str) -> str:
         """Format label text according to labelCase token."""

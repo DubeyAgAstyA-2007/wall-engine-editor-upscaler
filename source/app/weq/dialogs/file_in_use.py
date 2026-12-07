@@ -10,10 +10,11 @@ from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
     QLabel,
-    QPushButton,
     QVBoxLayout,
     QWidget,
 )
+
+from weq.widgets.simple import make_button
 
 
 def _log(msg: str) -> None:
@@ -66,7 +67,7 @@ class FileInUseDialog(QDialog):
         else:
             names = ["(output file)"]
 
-        files_lbl = QLabel("\n".join(f"• {n}" for n in names), self)
+        files_lbl = QLabel("\n".join(f"▪ {n}" for n in names), self)
         files_lbl.setObjectName("caption")
         files_lbl.setWordWrap(True)
         root.addWidget(files_lbl)
@@ -84,18 +85,15 @@ class FileInUseDialog(QDialog):
         btn_row.setSpacing(8)
         btn_row.addStretch(1)
 
-        self.cancel_btn = QPushButton("Cancel", self)
-        self.cancel_btn.setProperty("variant", "tertiary")
+        self.cancel_btn = make_button("Cancel", variant="tertiary", parent=self)
         self.cancel_btn.clicked.connect(self._on_cancel)
         btn_row.addWidget(self.cancel_btn)
 
-        self.stop_retry_btn = QPushButton("Stop wallpaper and retry", self)
-        self.stop_retry_btn.setProperty("variant", "secondary")
+        self.stop_retry_btn = make_button("Stop wallpaper and retry", variant="secondary", parent=self)
         self.stop_retry_btn.clicked.connect(self._on_stop_retry)
         btn_row.addWidget(self.stop_retry_btn)
 
-        self.retry_btn = QPushButton("Retry", self)
-        self.retry_btn.setProperty("variant", "primary")
+        self.retry_btn = make_button("Retry", variant="primary", parent=self)
         self.retry_btn.setDefault(True)
         self.retry_btn.clicked.connect(self._on_retry)
         btn_row.addWidget(self.retry_btn)

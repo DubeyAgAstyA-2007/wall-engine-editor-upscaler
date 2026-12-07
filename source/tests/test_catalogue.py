@@ -144,6 +144,7 @@ class BackgroundTests(unittest.TestCase):
 class PresetWrapTests(unittest.TestCase):
     def test_many_presets_wrap_without_overflow(self):
         p = {"res": "2560 x 1440", "w": "2560", "h": "1440", "size": "No limit", "mb": "30", "model": "", "shape": "cover", "gpu": "auto"}
+        we_settings.set("defaultPresetsSeeded", True)   # keep the starter presets out of the count
         we_settings.set("presets", {n: dict(p) for n in ("1080p", "1440p", "ultrawide 1440p", "a very long preset name 4k", "phone")})
         from weq.main_window import MainWindow
         w = MainWindow()

@@ -9,27 +9,28 @@ from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
     QLabel,
-    QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
+from weq.widgets.simple import make_button
+
 GUIDE_TEXT = (
-    "Wall Engine Editor & Upscaler uses the Real-ESRGAN NCNN Vulkan engine. "
+    "Wall Engine uses the Real-ESRGAN NCNN Vulkan engine. "
     "Follow these requirements to import any custom model:\n\n"
-    "• File Requirements:\n"
+    "▪ File Requirements:\n"
     "  - You must have a matching pair of two files with the exact same base name:\n"
     "      - [model_name].param  (network structure definition)\n"
     "      - [model_name].bin    (trained model weights)\n"
     "  - Example:\n"
     "      my_model.param\n"
     "      my_model.bin\n\n"
-    "• Compatible Sources:\n"
+    "▪ Compatible Sources:\n"
     "  - OpenModelDB (openmodeldb.info) — filter by \"NCNN\" / \"Real-ESRGAN\" architecture.\n"
     "  - Upscayl Model Hub — download any official NCNN model pair.\n"
     "  - Hugging Face — search for \"realesrgan-ncnn-vulkan\" or \"ncnn models\".\n\n"
-    "• Import Steps:\n"
+    "▪ Import Steps:\n"
     "  1. Keep both the .param and .bin files in the same directory.\n"
     "  2. Click \"Select Model Folder\" below and choose that folder (or select the .param file).\n"
     "  3. The app will automatically detect the pair, determine the scale factor (2x / 3x / 4x), "
@@ -77,15 +78,13 @@ class CustomModelGuideDialog(QDialog):
 
         btn_row = QHBoxLayout()
         btn_row.setSpacing(8)
-        self.cancel_btn = QPushButton("Cancel", self)
-        self.cancel_btn.setProperty("variant", "secondary")
+        self.cancel_btn = make_button("Cancel", variant="secondary", parent=self)
         self.cancel_btn.clicked.connect(self.reject)
         btn_row.addWidget(self.cancel_btn)
 
         btn_row.addStretch(1)
 
-        self.select_btn = QPushButton("Select Model Folder...", self)
-        self.select_btn.setProperty("variant", "primary")
+        self.select_btn = make_button("Select Model Folder...", variant="primary", parent=self)
         self.select_btn.clicked.connect(self.accept)
         btn_row.addWidget(self.select_btn)
         root.addLayout(btn_row)
