@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Questions and ideas
+    url: https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/discussions
+    about: Ask for help or talk about an idea before opening an issue.
   - name: Read the guides first
     url: https://github.com/DubeyAgAstyA-2007/wall-engine-editor-upscaler/tree/main/about
     about: Short guides about how the project works.

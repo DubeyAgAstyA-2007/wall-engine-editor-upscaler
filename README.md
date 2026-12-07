@@ -68,7 +68,7 @@ Download one file from the **[latest release](../../releases/latest)**:
 
 Both packages include the [license](LICENSE), which you accept on the first page.
 
-**AI models page.** Tick the upscaling models you want (General is ticked by default). The app downloads them from this project's GitHub release the first time it starts. You can skip any of them: every model can be downloaded later in **Settings → Upscaler**, and models added later show up there too.
+**AI models page.** Tick the upscaling models you want (General is ticked by default). The app downloads them the first time it starts. You can skip any of them: every model can be downloaded later in **Settings → Upscaler**, and models added later show up there too.
 
 > **Windows SmartScreen:** the app is not code-signed, so Windows may say "unknown publisher". Choose *More info → Run anyway*, or build it from source.
 
@@ -88,7 +88,7 @@ Both packages include the [license](LICENSE), which you accept on the first page
 
 ## AI models
 
-The model files are not stored in this git repository. Unchanged copies of every model, plus the Real-ESRGAN ncnn engine, are attached to each [GitHub release](../../releases/latest), and the app downloads them from there. If that fails, it falls back to each model's official source. Every file is checked against a fixed size and hash before use.
+The model files are not stored in this git repository. Unchanged copies of most models, plus the Real-ESRGAN ncnn engine, are attached to each [GitHub release](../../releases/latest), and the app downloads them from there; if that fails, it falls back to the original source. **Lite** and **Ultramix Balanced** have no licence of their own, so they are not re-hosted here: the app downloads them straight from [Upscayl](https://github.com/upscayl/upscayl). Every file is checked against a fixed size and hash before use.
 
 The list of models lives in [`models.json`](models.json). The app reads it at start-up, and **Settings → Upscaler → Refresh list** reads it again on demand. Changing that file on GitHub updates names, descriptions, links and new models for everyone who has the app, without a new release.
 
@@ -119,7 +119,7 @@ The app loads **ncnn** super-resolution models: a `.param` file (the network) an
 - **Check for updates automatically** (on by default): a few seconds after start-up the app asks GitHub for the latest release. If a newer version exists, it asks before doing anything.
 - **Check for updates**: checks now. On *Update now*, it downloads the matching package from the release (the `.msi` for installed copies, the portable zip for portable copies), closes the app and installs it. A portable copy restarts by itself once the new files are in place; after an `.msi` update, start the app again.
 
-Updates and models come only from this repository's releases.
+Updates come only from this repository's releases.
 
 ## Run from source
 
@@ -157,6 +157,8 @@ Fixes, features, better models, translations and docs are welcome.
 ├── README.md          this page
 ├── LICENSE            PolyForm Noncommercial 1.0.0
 ├── MODELS.md          every model: author, license, official link
+├── CHANGELOG.md       what changed in each release
+├── SUPPORT.md         where to ask for help
 ├── models.json        the model list the app reads at start-up
 ├── about/             short guides for contributors and AI assistants
 ├── .github/           contributing guide, issue and PR templates, CI
@@ -180,7 +182,7 @@ Fixes, features, better models, translations and docs are welcome.
 
 ## Credits
 
-Real-ESRGAN by Xintao Wang et al., Upscayl, OpenModelDB authors, LaMa by the advimman team and the Carve ONNX export. Fonts: Orbitron, Rajdhani and Share Tech Mono (SIL Open Font License, copies in `source/assets/fonts`). Full list with licenses in [MODELS.md](MODELS.md).
+[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) by Xintao Wang et al., models by [Philip Hofmann (Helaman)](https://github.com/Phhofm), [Kim2091](https://github.com/Kim2091) and FoolhardyVEVO, [Upscayl](https://github.com/upscayl/upscayl), [LaMa](https://github.com/advimman/lama) and the [Carve ONNX export](https://huggingface.co/Carve/LaMa-ONNX). Fonts: Orbitron, Rajdhani and Share Tech Mono (SIL Open Font License, copies in `source/assets/fonts`). Full list with licenses in [MODELS.md](MODELS.md).
 
 Wall Engine is an independent project. It is not affiliated with, endorsed by or connected to Wallpaper Engine, Steam or their makers. "Wallpaper Engine" and "Steam" are trademarks of their respective owners and are named here only to say which files this tool works with.
 

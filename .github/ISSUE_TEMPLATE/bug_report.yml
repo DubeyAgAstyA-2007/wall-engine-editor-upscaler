@@ -2,6 +2,20 @@ name: Bug report
 description: Something is broken or behaves wrongly
 labels: ["bug"]
 body:
+  - type: checkboxes
+    id: searched
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the existing issues
+          required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the app?
+      options: ["Converting and resizing", "AI upscaling and models", "Library", "Look and animations", "Installer and updates", "Not sure"]
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:

@@ -2,6 +2,13 @@ name: Feature request
 description: Suggest an idea or improvement
 labels: ["enhancement"]
 body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the app?
+      options: ["Converting and resizing", "AI upscaling and models", "Library", "Look and animations", "Installer and updates", "Not sure"]
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
