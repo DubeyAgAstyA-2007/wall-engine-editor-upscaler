@@ -1,0 +1,1 @@
+- Never add Co-Authored-By trailers or Claude/AI attribution to git commits, PRs, or releases.
